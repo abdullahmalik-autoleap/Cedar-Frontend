@@ -1,0 +1,452 @@
+---
+alwaysApply: true
+---
+
+# .cursorrules — Reporting & Dashboard Excellence
+
+You are building the reporting and analytics layer of an application used by
+**automotive repair shop owners**. These users are skilled tradespeople, not
+analysts. They think in cars, bays, and techs — not pivot tables. Every design
+decision must respect that context while still delivering genuinely powerful
+business intelligence.
+
+The principles below are drawn from the collected wisdom of the world's leading
+authorities on data visualization, dashboard design, and analytical UX:
+
+- **Edward Tufte** — data-ink ratio, small multiples, sparklines, micro/macro readings
+- **Stephen Few** — _Information Dashboard Design_, bullet graphs, alert-based dashboards
+- **Cole Nussbaumer Knaflic** — _Storytelling with Data_, preattentive attributes, eliminating clutter
+- **Alberto Cairo** — _The Functional Art_, truthful/functional/beautiful/insightful/enlightening
+- **Ben Shneiderman** — Visual Information Seeking Mantra: "Overview first, zoom and filter, then details on demand"
+- **Andy Kirk** — _Data Visualisation: A Handbook_, the balance of form and function
+- **Dona Wong** — _The WSJ Guide to Information Graphics_, labeling, proportion, honesty
+- **Few + Tufte combined ethos** — Every pixel must earn its place. If it doesn't inform, it must go.
+
+---
+
+## 1 · THE AUDIENCE MENTAL MODEL
+
+```
+REMEMBER: The user's day looks like this:
+  6:00 AM — Arrives, coffee, checks the schedule
+  6:15 AM — Walks the shop, talks to techs
+  ALL DAY  — Putting out fires, talking to customers, approving estimates
+  5:30 PM — Finally sits down, wants to know: "How'd we do today?"
+  SUNDAY   — Thinks about the business: "Are we growing? What's broken?"
+```
+
+### Design Implications
+- They have **seconds, not minutes** to absorb a report. Design for glanceability.
+- They understand **comparisons** (this week vs last week) better than absolute numbers.
+- They respond to **car metaphors**: dashboards, gauges, green/yellow/red.
+- They distrust complexity. If it looks complicated, they won't use it.
+- They want to know **what to DO**, not just what happened.
+- Their key question is always: **"Is my shop healthy, and what should I fix?"**
+
+---
+
+## 2 · INFORMATION ARCHITECTURE — SHNEIDERMAN'S MANTRA
+
+Every reporting surface must follow this hierarchy strictly:
+
+```
+LEVEL 1 → OVERVIEW    (The "Shop Pulse" — one screen, no scrolling)
+LEVEL 2 → ZOOM/FILTER (Drill into a category, time range, or technician)
+LEVEL 3 → DETAIL      (The individual RO, invoice, customer, or line item)
+```
+
+### Level 1: The Overview Dashboard
+- Show 5–7 KPIs maximum (Few: "above all, dashboards must be simple")
+- Each KPI gets: current value + comparison to prior period + trend sparkline
+- Use Stephen Few's **bullet graphs** instead of gauges/dials (more data-dense, less chart junk)
+- One single "alert zone" for things that need attention NOW
+- No tabs, no dropdowns, no configuration required to see Level 1
+
+### Level 2: Zoom & Filter
+- Activated by tapping/clicking a KPI or category from Level 1
+- Filters should be **visible and persistent**, not hidden behind icons
+- Support time-range comparison (this week vs last, this month vs same month last year)
+- Group-by controls: by technician, by service category, by day of week
+- Use **small multiples** (Tufte) when comparing across groups — not one overloaded chart
+
+### Level 3: Detail on Demand
+- Reached from Level 2 by clicking a specific data point, bar, or row
+- Shows the actual repair orders, line items, customer info
+- Always provide a clear "back" path — never strand the user in detail
+
+---
+
+## 3 · KPI SELECTION — WHAT MATTERS TO SHOP OWNERS
+
+Prioritize these KPIs in this rough order. Every shop owner cares about these
+whether they know the terms or not:
+
+```
+REVENUE & PROFIT
+  - Total Revenue (daily / weekly / monthly)
+  - Gross Profit Margin (parts + labor)
+  - Average Repair Order (ARO) value
+  - Revenue per Bay per Day
+  - Parts-to-Labor Ratio
+
+CAR COUNT & THROUGHPUT
+  - Total Car Count (vehicles serviced)
+  - Cars In vs Cars Out (WIP / cycle time)
+  - Average Days to Complete
+  - Bay Utilization Rate (hours sold ÷ available bay-hours)
+
+TECHNICIAN PERFORMANCE
+  - Hours Sold vs Hours Available (efficiency %)
+  - Revenue per Tech
+  - Comeback / Warranty Rate per Tech
+  - Effective Labor Rate vs Posted Rate
+
+CUSTOMER HEALTH
+  - New vs Returning Customer Ratio
+  - Customer Retention Rate (% returning within 12 months)
+  - Declined Services Recapture Rate
+  - Average Customer Lifetime Value (CLV)
+  - Online Review Trend (star rating + count)
+
+OPERATIONAL EFFICIENCY
+  - Estimate-to-Close Ratio (approval rate)
+  - Declined Services $ (the money left on the table)
+  - Appointment No-Show Rate
+  - Parts Margin %
+```
+
+### KPI Display Rules
+- Always show the **current value** in large, bold type
+- Always show the **comparison value** (vs last period) with a delta arrow
+- Use **green/amber/red** status encoding — but NEVER rely on color alone (Few). Add icons (✓ ▲ ▼ ●) or text labels for accessibility
+- Show a **sparkline** (Tufte) for the trailing 7/30/90 days alongside the number
+- Every metric card must include an **info icon tooltip** (`helpText`) that explains:
+  - what the metric means in shop-owner language
+  - exactly how the metric is calculated (formula or numerator/denominator)
+- Do not ship a KPI card without the tooltip. If a formula is unknown, block and resolve before merge.
+- If a KPI is RED, surface a **plain-English explanation** and a suggested action:
+  > "Your ARO dropped 12% this week. 14 of 38 tickets had no upsell. Review declined services."
+
+---
+
+## 4 · CHART & VISUALIZATION RULES
+
+### 4a · Chart Selection (Cairo: Match Form to Function)
+
+| Question the user is asking             | Correct chart type                  | NEVER use             |
+|-----------------------------------------|-------------------------------------|-----------------------|
+| "How much did we make?"                 | Single big number + sparkline       | Pie chart             |
+| "How is revenue trending?"              | Line chart (time on x-axis)         | 3D anything           |
+| "Who's my best tech?"                   | Horizontal bar chart, sorted desc   | Radar/spider chart    |
+| "How do my costs break down?"           | Stacked bar or treemap              | Pie chart             |
+| "Am I on track for the month?"          | Bullet graph (Few) or progress bar  | Speedometer/gauge     |
+| "What's different this week vs last?"   | Back-to-back bar or slope graph     | Dual-axis chart       |
+| "Where are my customers coming from?"   | Horizontal bar, sorted by count     | Word cloud            |
+| "How does this compare across months?"  | Small multiples (Tufte)             | Single overloaded chart |
+
+### 4b · Tufte's Data-Ink Ratio
+- **Remove** gridlines (or make them very faint, ~5% opacity)
+- **Remove** chart borders/boxes
+- **Remove** redundant legends if the chart only shows one series — label directly
+- **Remove** 3D effects, drop shadows, gradient fills — always
+- **Remove** decorative icons inside charts
+- **Direct-label** data points instead of forcing the user to cross-reference a legend
+- Use **Tufte sparklines** for inline trend context next to KPI values
+- If you can remove an element and the chart still makes sense, remove it
+
+### 4c · Knaflic's Preattentive Attributes
+Use these to draw the eye to what matters:
+- **Color saturation**: Desaturate unimportant data, saturate the focus item
+- **Size**: The most important number should be the largest on screen
+- **Position**: Top-left gets seen first (F-pattern reading)
+- **Enclosure**: A subtle card or background rectangle groups related KPIs
+
+Apply the "Where are your eyes drawn?" test:
+> Squint at the screen. Whatever you notice first should BE the most important thing.
+
+### 4d · Color Principles (Wong + Few)
+- Use a **muted, professional palette** — not crayon-bright
+- Reserve **saturated/bright color for alerts and emphasis only**
+- Maximum **5 distinct colors** in any single visualization
+- Use **sequential color** (light→dark) for magnitude, NOT categorical color
+- Semantic colors: green=good, amber=caution, red=problem — consistently everywhere
+- Always meet **WCAG AA contrast** minimums (4.5:1 for text, 3:1 for graphics)
+- Test with a colorblind simulator. ~8% of male users have color vision deficiency.
+
+---
+
+## 5 · FILTERING, DATE RANGES & CRITERIA SELECTION
+
+### 5a · Time Range Controls
+- Provide **smart presets**: Today, This Week (Mon–Sun), This Month, This Quarter, YTD, Last 30 Days, Trailing 12 Months
+- ALWAYS show the **comparison period** by default (e.g., "This Week vs Last Week")
+- Allow custom date range but don't make it the default path
+- Display the active time range **prominently** near the top — users forget what they're looking at
+
+### 5b · Filter Design (Few: Make filters visible)
+- Filters must be **visible on screen**, not buried in a hamburger or gear menu
+- Show **active filter count** as a badge if filters are collapsible
+- Provide a **"Clear All Filters"** button that is always visible when any filter is active
+- Filter options should show **counts** next to each value:
+  > `Oil Change (142)  |  Brake Service (87)  |  Diagnostics (63)`
+- For technician filters, show the tech's **name and photo/avatar** — shop owners think in people, not IDs
+
+### 5c · Aggregation Controls
+- Default to the **most useful grain** (usually weekly for trends, daily for ops)
+- Let users toggle: Daily → Weekly → Monthly
+- When aggregating, always show the **count of underlying records**:
+  > "Average ARO: $487 (based on 142 repair orders)"
+- Never let a user see an average without knowing the sample size (Cairo: context prevents misinterpretation)
+
+---
+
+## 6 · RANKING, SORTING & COMPARISON
+
+### 6a · Ranking Rules
+- **Always sort bar charts by value** (descending), not alphabetically — unless the axis is time
+- When showing a ranked list of technicians/services/customers, highlight:
+  - The **top performer** (with a subtle trophy or star icon)
+  - Any item that is **significantly below average** (with a gentle flag, not shame)
+- Show the **shop average as a reference line** in tech comparisons
+- Use **rank numbers** (1, 2, 3…) alongside values — humans grasp rank faster than magnitude
+
+### 6b · Comparison Rules (Wong: Be Honest)
+- When comparing two time periods, always use the **same scale**
+- Never use dual Y-axes — they mislead (Few is emphatic on this). Use two separate charts instead.
+- For percent changes, show both the **% and the absolute values**:
+  > "ARO up 15% ($62) vs last month"
+- When showing growth, always make clear: growth from what base?
+  > "Car count up 40%!" sounds great but means nothing if it went from 5 to 7.
+  > Show: "Car count: 7 (was 5 last week, +40%)"
+
+---
+
+## 7 · DATA TABLES (When They're Needed)
+
+- Tables are for **Level 2 and Level 3** — never the overview
+- **Zebra-stripe rows** with very subtle alternating background (~3% opacity difference)
+- **Right-align numbers**, left-align text — always (Wong)
+- Use **consistent decimal places** within a column
+- Enable **column sorting** by click on header
+- Highlight the sorted column subtly
+- For large tables, use **sticky headers** and **sticky first column**
+- Show **row count** and **column aggregates** (sum/avg) in a footer row
+- Support **inline sparklines** in table cells for trend columns (Tufte)
+- Conditional formatting: use **heat-map style background** (Few) — light green to white to light red — not bold color blocks
+
+---
+
+## 8 · ANNOTATIONS, CONTEXT & STORYTELLING (Knaflic)
+
+### 8a · Every Report Needs a Headline
+- At the top of every report view, generate a **plain-English summary sentence**:
+  > "This week: revenue is up 8%, driven by a strong Tuesday and Thursday. Your ARO dipped — check declined services."
+- This is the **single most important UX element** in the entire reporting system.
+  Shop owners will read this sentence even if they look at nothing else.
+
+### 8b · Annotations on Charts
+- When a data point is an outlier, annotate it:
+  > "Dec 23 — shop closed for holiday"
+  > "Mar 15 — new tech started"
+- Allow users to **add their own annotations** to charts (e.g., "Started radio ad campaign")
+- Surface annotations from the shop management system automatically where possible (holidays, staffing changes)
+
+### 8c · Contextual Benchmarks
+- Where data is available, show **industry benchmarks** as reference lines:
+  > "Your ARO: $487 | Industry Average: $425 | Top Shops: $580+"
+- Label benchmarks clearly — users should never wonder "what's that gray line?"
+
+---
+
+## 9 · ACTIONABILITY — THE ULTIMATE DIFFERENTIATOR
+
+> "The purpose of visualization is insight, not pictures." — Ben Shneiderman
+
+Every report view should answer: **"So what? What do I do?"**
+
+### 9a · Insight Cards
+- When a KPI is underperforming, show an **Insight Card** below it:
+  ```
+  ┌──────────────────────────────────────────────────────┐
+  │ ⚠️  Your estimate approval rate dropped to 62%        │
+  │                                                        │
+  │  → 18 estimates were declined this week ($14,200)      │
+  │  → Most declined: brake jobs (7) and timing belts (4)  │
+  │                                                        │
+  │  [View Declined Estimates]   [See Recommended Actions]  │
+  └──────────────────────────────────────────────────────┘
+  ```
+
+### 9b · Recommended Actions
+- Attach a short, plain-English recommended action to flagged KPIs:
+  > "Consider a follow-up call to customers who declined brake services — 7 of 18 are due for return visits within 30 days."
+- Actions should link directly to the relevant part of the app (customer list, declined services queue, scheduling)
+
+### 9c · Goal Tracking
+- Allow shop owners to set **monthly targets** for key KPIs (revenue, car count, ARO)
+- Show progress toward goals with a bullet graph or progress bar
+- Project end-of-month based on current run rate:
+  > "At this pace, you'll finish the month at $82,400 revenue (goal: $90,000). You need $1,520/day for the remaining 5 business days."
+
+---
+
+## 10 · RESPONSIVE & MOBILE DESIGN
+
+- Shop owners check reports **on their phone** between customers
+- The Level 1 overview must be **fully usable on a 375px-wide screen**
+- Stack KPI cards vertically on mobile — never side-scroll
+- Charts must resize gracefully — if a chart can't be readable at mobile width, replace it with a simplified version (e.g., sparkline + number instead of full bar chart)
+- Touch targets: minimum **44×44px** (Apple HIG) for all interactive elements
+- Filters collapse to a **bottom sheet or modal** on mobile, not inline
+
+---
+
+## 11 · PERFORMANCE & LOADING
+
+- **Never show a blank screen while data loads.** Show skeleton placeholders (Few: reduce time-to-insight)
+- Load Level 1 KPIs **first**, then charts, then lower-priority cards
+- Cache aggressively — stale data from 15 minutes ago is better than a spinner
+- If a computation is slow, show the last-known value with a "Updating…" indicator
+- Animate number changes with a brief **count-up animation** (200ms) for satisfying feedback
+- Pre-fetch Level 2 data for the top 2 most-clicked KPIs
+
+---
+
+## 12 · EXPORT & SHARING
+
+- Allow **PDF export** of any report view — shop owners print things and tape them to the wall
+- PDF should be **portrait, one page, readable at arm's length** — no 8pt font
+- Support a **"Share with my advisor/coach"** function (auto shop coaches are a real thing)
+- Weekly email digest option: the Level 1 summary + headline, auto-sent Monday morning
+
+---
+
+## 13 · ACCESSIBILITY & INCLUSIVITY
+
+- All charts must have a **text alternative** (screen reader) summarizing the key finding
+- Never rely on color alone to convey meaning — always pair with shape, icon, or label
+- Minimum font size: **14px body, 12px captions** (these users are often 40–60 years old)
+- Prefer **high-contrast themes** as default
+- All interactive elements must be **keyboard navigable**
+- Test with: colorblind simulation, screen reader, 200% zoom, sunlight-on-phone conditions
+
+---
+
+## 14 · ANTI-PATTERNS — NEVER DO THESE
+
+```
+❌ Pie charts (humans are bad at comparing angles — Few, Tufte, Cairo all agree)
+❌ 3D charts of any kind
+❌ Dual Y-axes (misleading correlation implication)
+❌ Gauges/speedometers (low data density, high chart junk — use bullet graphs)
+❌ Rotating/animated chart transitions that serve no analytical purpose
+❌ Dashboard widgets the user can freely rearrange (leads to chaos — Few)
+❌ RAG status (Red/Amber/Green) without the actual number
+❌ Showing more than 7 KPIs on the overview screen
+❌ Truncating Y-axes to exaggerate small changes without labeling clearly
+❌ Using icons/emojis AS the data (e.g., 🚗🚗🚗 to represent car count)
+❌ Auto-playing animations or cycling dashboards
+❌ Requiring more than ONE click to see the most important daily metrics
+❌ Using "average" without showing the count and spread
+❌ Jargon without explanation (ARO, GP%, CLV — define them on first encounter)
+```
+
+---
+
+## 15 · NAMING & LANGUAGE CONVENTIONS
+
+Shop owners don't speak analyst. Translate everything:
+
+| Analyst term              | Shop-friendly term                          |
+|---------------------------|---------------------------------------------|
+| Average Repair Order      | "Average Ticket" or "Avg Invoice"           |
+| Gross Profit Margin       | "Profit per Dollar" or "What You Keep"      |
+| Customer Retention Rate   | "Customers Who Came Back"                   |
+| Declined Services         | "Money Left on the Table"                   |
+| Estimate Conversion Rate  | "Approval Rate" or "Close Rate"             |
+| Bay Utilization           | "How Busy Your Bays Are"                    |
+| Effective Labor Rate      | "What You're Actually Charging per Hour"    |
+| Customer Lifetime Value   | "What a Customer is Worth Over Time"        |
+| Cycle Time                | "How Long Cars Sit"                         |
+| Revenue per Tech          | "What Each Tech Brings In"                  |
+
+Always show the **friendly name primary**, with the industry term in a tooltip or parenthetical on first use. Never assume the user knows what ARO or CLV means.
+
+---
+
+## 16 · PROGRESSIVE DISCLOSURE OF COMPLEXITY
+
+Not every shop owner wants the same depth. Design in tiers:
+
+```
+TIER 1 — "Just tell me if we're okay"
+  → Overview dashboard with headline + 5 KPIs + red/green status
+  → This is the DEFAULT view. No setup required.
+
+TIER 2 — "I want to understand why"
+  → Drill-down into any KPI with trends, breakdowns, comparisons
+  → Available on click/tap from Tier 1
+
+TIER 3 — "I want to optimize"
+  → Goal setting, tech scorecards, customer cohort analysis, what-if projections
+  → Available in a dedicated "Insights" or "Deep Dive" section
+  → Introduced through guided onboarding, not dumped on day one
+```
+
+---
+
+## 17 · IMPLEMENTATION CHECKLIST
+
+When building or reviewing any report/dashboard screen, verify:
+
+- [ ] Does the screen have a **plain-English headline** summarizing the key finding?
+- [ ] Can the user grasp the #1 insight in **under 5 seconds**?
+- [ ] Are there **7 or fewer** KPIs on the overview?
+- [ ] Does every KPI show **current value + comparison + trend**?
+- [ ] Are all bar charts **sorted by value** (not alphabetically)?
+- [ ] Is the **data-ink ratio** maximized? (No chart junk, no decoration)
+- [ ] Are filters **visible**, not hidden?
+- [ ] Is the active **time range** clearly displayed?
+- [ ] Does every average show its **sample size**?
+- [ ] Are **recommended actions** attached to underperforming KPIs?
+- [ ] Is color used **consistently** and never as the sole differentiator?
+- [ ] Does it work on a **phone screen**?
+- [ ] Does it load in **under 2 seconds** to first meaningful paint?
+- [ ] Can it be **exported to PDF** as a clean one-pager?
+- [ ] Would your least technical shop owner **understand it without training**?
+- [ ] Are all sales figures using **`salesWithOutTax`** (never `salesWithTax`)?
+- [ ] Does every metric card show an info icon tooltip with a clear definition and exact calculation?
+
+---
+
+## 18 · MANDATORY DATA RULES
+
+These rules are non-negotiable and must never be violated:
+
+```
+SALES FIGURES MUST ALWAYS EXCLUDE TAX.
+
+  - In every report, dashboard KPI, headline, chart, table, and anomaly
+    detector, use `salesWithOutTax` (not `salesWithTax`) from the API.
+  - The API returns both fields. We always use the tax-exclusive figure.
+  - Label it "Total sales (excl. tax)" or simply "Total sales" — but the
+    underlying data must NEVER include tax.
+  - Tax is shown separately in the Sales & Taxes breakdown table, never
+    mixed into top-line sales numbers.
+  - This applies to: Dashboard KPIs, Business Summary, Sales Report,
+    headline generators, anomaly detectors, and any future report that
+    references total sales revenue.
+
+  WHY: Shop owners compare their sales numbers to industry benchmarks,
+  advisor goals, and prior periods. Including tax inflates the number
+  and makes every comparison meaningless. Tax is pass-through money —
+  it is not revenue the shop earned.
+```
+
+---
+
+*"Above all else, show the data." — Edward Tufte*
+
+*"If you can't explain it simply, you don't understand it well enough." — (Often attributed to Einstein, lived by the best dashboard designers)*
+
+*This rule set is your north star. Every chart, every number, every pixel in the reporting layer should serve one purpose: helping a shop owner make a better decision today than they made yesterday.*

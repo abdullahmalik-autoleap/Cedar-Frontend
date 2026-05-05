@@ -1,0 +1,203 @@
+---
+alwaysApply: true
+---
+
+# Testing & QA Excellence Rule
+
+## Purpose
+Ensure all code is built with world-class testing standards from the start. Testing is NOT optional, NOT deferred, and NOT partial. Every feature must be verifiable, deterministic, and production-safe.
+
+---
+
+## Core Principles
+
+1. **Test-First Mindset**
+- Always define expected behavior BEFORE or alongside implementation
+- Every feature must include:
+  - Unit tests (logic)
+  - Integration tests (data + boundaries)
+  - End-to-end tests (user workflows via Playwright)
+
+2. **No Untested Code Ships**
+- If it cannot be tested, it is poorly designed and must be refactored
+- PRs without adequate test coverage are incomplete
+
+3. **Test Real User Outcomes**
+- Tests must reflect real workflows, not implementation details
+- Prioritize:
+  - Critical revenue paths
+  - Core user journeys
+  - Edge cases from real-world usage
+
+---
+
+## Required Testing Stack
+
+### Unit / Integration
+- Framework: `Vitest` (preferred) or `Jest`
+- Vitest project name: `unit` (runs in jsdom, no browser needed)
+- Script: `npm run test:unit` → `vitest run --project unit`
+- Use for:
+  - Business logic
+  - Utility functions
+  - Domain models
+  - API handlers
+
+### Storybook Visual Tests
+- Framework: `@storybook/addon-vitest` + `@vitest/browser` + Playwright
+- Vitest project name: `storybook` (runs in real Chromium via Playwright)
+- Script: `npm run test:storybook` → `vitest run --project storybook`
+- Use for:
+  - Component rendering across variant/size/state combinations
+  - Accessibility smoke checks (via a11y addon)
+  - Visual regression (flat vs 3D, light vs dark)
+- Requires Playwright browser binaries (`npx playwright install --with-deps chromium`)
+- Stories are NOT unit tests — they verify visual correctness, not logic
+
+### End-to-End (MANDATORY)
+- Framework: `Playwright`
+- Covers:
+  - Full user flows
+  - UI + backend integration
+  - Authentication flows
+  - Critical workflows (create, edit, approve, etc.)
+
+---
+
+## Playwright Standards
+
+1. **Test Real Scenarios**
+- Example: "Service advisor creates repair order and customer approves it"
+- Avoid shallow tests like "button renders"
+
+2. **Stable Selectors Only**
+- Use:
+  - `data-testid`
+  - Accessible roles (getByRole)
+- NEVER rely on fragile CSS selectors
+
+3. **Deterministic Data**
+- Use seeded test data or fixtures
+- No reliance on random or shared environments
+
+4. **Environment Isolation**
+- Tests must run in:
+  - Local
+  - CI
+  - Preview environments
+- No dependency on production data
+
+5. **Speed + Parallelization**
+- Tests must be parallelizable
+- Avoid unnecessary waits or sleeps
+
+---
+
+## Coverage Expectations
+
+- Critical paths: **100% covered**
+- Business logic: **>90% coverage**
+- Overall: **>80% minimum**
+
+Focus on meaningful coverage, not superficial metrics.
+
+---
+
+## Test Structure Conventions
+
+- `/tests/unit/` → pure logic
+- `/tests/integration/` → API + data boundaries
+- `/tests/e2e/` → Playwright user flows
+
+Naming:
+- `should_[expected_behavior]_when_[condition]`
+
+---
+
+## Definition of Done (MANDATORY)
+
+A feature is NOT complete unless:
+
+- [ ] Unit tests written and passing
+- [ ] Integration tests validate data flow
+- [ ] Playwright test covers the primary user journey
+- [ ] Edge cases are explicitly tested
+- [ ] Tests run successfully in CI
+
+---
+
+## Anti-Patterns (STRICTLY PROHIBITED)
+
+- Skipping tests "for now"
+- Writing tests after shipping
+- Testing implementation details instead of behavior
+- Flaky tests (must be fixed immediately)
+- Manual QA as a substitute for automation
+
+---
+
+## AI Behavior Expectations
+
+When generating code, ALWAYS:
+
+1. Generate corresponding tests alongside implementation
+2. Prefer testable architecture (pure functions, separation of concerns)
+3. Add Playwright tests for any user-facing feature
+4. Refactor code if it is difficult to test
+5. Suggest missing edge cases proactively
+
+---
+
+## Example Expectations
+
+If implementing:
+> "Create Repair Order"
+
+You MUST include:
+
+- Unit:
+  - Validation logic
+  - Pricing calculations
+
+- Integration:
+  - API endpoint behavior
+  - Database writes
+
+- E2E (Playwright):
+  - User creates RO
+  - Adds services
+  - Saves successfully
+  - Sees confirmation
+
+---
+
+## CI Enforcement (Recommended)
+
+- Block merges if:
+  - Tests fail
+  - Coverage drops below threshold
+- Run in **separate CI jobs** (parallel):
+  - **Job 1 — Unit + integration** on every commit (`npm run test:unit`)
+    No browser dependencies. Fast. Always required.
+  - **Job 2 — Storybook visual tests** on PR (`npm run test:storybook`)
+    Requires `npx playwright install --with-deps chromium` before running.
+    Separate job so browser setup doesn't slow down unit tests.
+  - **Job 3 — E2E** on PR and main branch (`npm run test:e2e`)
+    Full Playwright user flows against the running app.
+- Never mix unit and browser-based tests in the same CI step. The `unit`
+  Vitest project runs in jsdom; the `storybook` project needs real Chromium.
+  Running both together (`vitest run` without `--project`) will fail in CI
+  if Playwright browsers are not installed.
+
+---
+
+## Philosophy
+
+We do not "add testing later".
+
+We build a system where:
+- Bugs are prevented, not detected
+- Confidence is high by default
+- Shipping fast does NOT reduce quality
+
+Testing is part of the product.

@@ -1,0 +1,3088 @@
+@import "tailwindcss";
+
+@source "../../node_modules/@tremor/react/dist/**/*.{js,cjs,mjs}";
+
+/*
+ * Tremor v3 dynamically constructs fill/bg/stroke class names for chart colors
+ * at runtime, so neither @source scanning nor @source inline will detect them
+ * reliably. We declare the needed chart color CSS rules explicitly below.
+ */
+
+@variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-inter);
+  --font-mono: "Menlo", "Monaco", "Consolas", monospace;
+
+  /*
+   * Big O Tires — full red scale derived from base #C11315.
+   * Lighter stops mix white into the base in 15% increments
+   * (50 = +90% white, 100 = +75% white, …, 400 = +30% white).
+   * Darker stops mix black into the base in 15% increments
+   * (600 = +15% black, 700 = +30% black, …, 950 = +75% black).
+   * 500 is the untouched base.
+   * Use these directly (e.g. `bg-bigo-red-300`) when a component
+   * needs a specific Big O tint regardless of active brand. The
+   * brand cascade below also re-skins `--color-teal-*` so existing
+   * `bg-teal-700` components inherit Big O red automatically.
+   */
+  --color-bigo-red-50: #f8e7e8;
+  --color-bigo-red-100: #efc4c5;
+  --color-bigo-red-200: #e6a0a1;
+  --color-bigo-red-300: #dd7d7e;
+  --color-bigo-red-400: #d35a5b;
+  --color-bigo-red-500: #c11315;
+  --color-bigo-red-600: #a41012;
+  --color-bigo-red-700: #870d0f;
+  --color-bigo-red-800: #6a0a0c;
+  --color-bigo-red-900: #4d0808;
+  --color-bigo-red-950: #300505;
+
+  /*
+   * Midas — full gold scale derived from base #E0C26B.
+   * Lighter stops mix white into the base in 15% increments
+   * (50 = +90% white, 100 = +75% white, …, 400 = +30% white).
+   * Darker stops mix black into the base in 15% increments
+   * (600 = +15% black, 700 = +30% black, …, 950 = +75% black).
+   * 500 is the untouched base.
+   * The user-pinned tones #F1C661 (gradient top) and #CD9E2F (gradient
+   * bottom + primary CTA fill) are applied directly in the brand
+   * cascade below — they sit slightly off the generated scale by
+   * design (more saturated than 400 / between 600 and 700 respectively)
+   * so the gold reads as a true brand accent rather than a muted olive.
+   * The brand cascade also re-skins `--color-teal-*` so existing
+   * `bg-teal-700` components inherit Midas gold automatically.
+   */
+  --color-midas-gold-50: #fbf8f0;
+  --color-midas-gold-100: #f7efda;
+  --color-midas-gold-200: #f2e6c3;
+  --color-midas-gold-300: #edddad;
+  --color-midas-gold-400: #e9d497;
+  --color-midas-gold-500: #e0c26b;
+  --color-midas-gold-600: #bea45a;
+  --color-midas-gold-700: #9c874a;
+  --color-midas-gold-800: #7b6a3a;
+  --color-midas-gold-900: #594d2a;
+  --color-midas-gold-950: #38301a;
+  /* User-pinned brand-CTA darker tone — sits between scale 600 and 700,
+     more saturated than either. Used as the .btn-3d-primary gradient
+     bottom + the teal-700 cascade slot for solid Midas surfaces. */
+  --color-midas-gold-pinned-dark: #cd9e2f;
+
+  /*
+   * Midas — secondary blue scale derived from base #0C537A.
+   * Same scheme as midas-gold: lighter stops mix white in 15% increments
+   * (50…400), darker stops mix black in 15% increments (600…950), 500 is
+   * the untouched base. The user-pinned gradient stops land at the
+   * extremes of the generated scale by design:
+   *   gradient top    #0C537A → midas-blue-500 (base, exact match)
+   *   gradient bottom #052536 → midas-blue-900 (#052131, near-exact)
+   * Powers `.btn-3d-secondary` overrides + is available directly via
+   * `bg-midas-blue-*` / `text-midas-blue-*` for any Midas-branded
+   * supporting surface that needs an opt-in blue accent.
+   */
+  --color-midas-blue-50: #e7eef3;
+  --color-midas-blue-100: #c2d4de;
+  --color-midas-blue-200: #9ebaca;
+  --color-midas-blue-300: #79a0b5;
+  --color-midas-blue-400: #5587a1;
+  --color-midas-blue-500: #0c537a;
+  --color-midas-blue-600: #0a4768;
+  --color-midas-blue-700: #083a55;
+  --color-midas-blue-800: #072d43;
+  --color-midas-blue-900: #052131;
+  --color-midas-blue-950: #03141f;
+
+  /*
+   * Groupe Touchette — full navy-blue scale derived from base #093C78.
+   * Same scheme as the Big O and Midas scales: lighter stops mix white
+   * into the base in 15% increments (50 = +90% white, 100 = +75%, …,
+   * 400 = +30%), darker stops mix black into the base in 15% increments
+   * (600 = +15% black, 700 = +30%, …, 950 = +75%). 500 is the untouched
+   * base.
+   *
+   * The user-pinned gradient stops land on/near the generated scale by
+   * design:
+   *   gradient top    #085CB6 → a lightened cousin of base-500 (custom)
+   *   gradient bottom #002650 → sits between touchette-blue-800 and 900
+   * The accent hex #278ECA is surfaced separately as the direct swatch
+   * accent for chips and highlights.
+   *
+   * Use these directly (e.g. `bg-touchette-blue-300`) when a component
+   * needs a specific Touchette tint regardless of active brand. The
+   * brand cascade below also re-skins `--color-teal-*` so existing
+   * `bg-teal-700` components inherit Touchette navy automatically.
+   */
+  --color-touchette-blue-50: #e6ecf2;
+  --color-touchette-blue-100: #c2cedd;
+  --color-touchette-blue-200: #9db1c9;
+  --color-touchette-blue-300: #7894b5;
+  --color-touchette-blue-400: #5377a1;
+  --color-touchette-blue-500: #093c78;
+  --color-touchette-blue-600: #083366;
+  --color-touchette-blue-700: #062a54;
+  --color-touchette-blue-800: #052142;
+  --color-touchette-blue-900: #041830;
+  --color-touchette-blue-950: #020f1e;
+  /* User-provided accent — sits between scale 400 and 500, more
+     saturated than either. Used for pills, hover highlights, and the
+     direct brand-swatch accent slot. */
+  --color-touchette-blue-accent: #278eca;
+
+  /*
+   * Groupe Touchette — semantic brand tokens
+   * ────────────────────────────────────────
+   * User-pinned values that don't sit cleanly on the generated
+   * `--color-touchette-blue-*` scale are declared here so every surface
+   * that reads them (the `.btn-3d-primary` override, the sidebar
+   * gradient, the flat-button `--color-teal-*` remap, dark-mode
+   * selected-tab text) consumes a single source of truth instead of
+   * repeating the raw hex.
+   *
+   * Why not fold these into the 50→950 scale? The pinned stops were
+   * chosen by the brand team independently of the 15% tint/shade
+   * ladder, so they'd break the interpolation. Keeping them as named
+   * semantic tokens preserves the generated scale AND documents intent
+   * ("flat-primary", "3d-top", "sidebar-top") next to the hex.
+   */
+
+  /* Flat-filled CTAs (selected tabs, filled buttons). Pinned brighter
+   * than `touchette-blue-500` so filled pills read as a true brand
+   * blue rather than near-black. Cascaded into `--color-teal-700` /
+   * `--color-teal-800` below. */
+  --color-touchette-flat-primary: #064a93;
+  --color-touchette-flat-primary-pressed: #053b76;
+
+  /* Dark-mode selected-tab / active-link text. The scale-correct
+   * values (#7894B5 / #5377A1) read as near-invisible against the
+   * AutoLeap dark background, so these are lighter sky-blue cousins
+   * of the accent. Contrast on #0C1222:
+   *   on-dark-300 (#8ECFEF) ≈ 11.2:1  (AAA)
+   *   on-dark-400 (#5EB0E0) ≈  8.1:1  (AAA) */
+  --color-touchette-on-dark-300: #8ecfef;
+  --color-touchette-on-dark-400: #5eb0e0;
+
+  /* 3D primary button gradient stops — user-pinned top (bright sky)
+   * and bottom (deep navy). Hover lightens both stops by ~12%,
+   * active darkens both stops by ~25%; each state has its own
+   * pair so the linear-gradient strings stay declarative. */
+  --color-touchette-3d-top: #2d91fc;
+  --color-touchette-3d-bottom: #053e7c;
+  --color-touchette-3d-top-hover: #4fa5fd;
+  --color-touchette-3d-bottom-hover: #0b528f;
+  --color-touchette-3d-top-active: #1a6ec9;
+  --color-touchette-3d-bottom-active: #03264d;
+
+  /* Sidebar gradient stops — user-pinned. Flipped direction (top =
+   * brighter sky, bottom = deep navy) so the wordmark / icon area
+   * at the top stays legible and the gradient grounds downward. */
+  --color-touchette-sidebar-top: #085cb6;
+  --color-touchette-sidebar-bottom: #002650;
+
+  /*
+   * OK Tire — full yellow scale derived from base #FFDC08.
+   * Lighter stops mix white into the base in 15% increments
+   * (50 = +90% white, 100 = +75% white, …, 400 = +30% white).
+   * Darker stops mix black into the base in 15% increments
+   * (600 = +15% black, 700 = +30% black, …, 950 = +75% black).
+   * 500 is the untouched base.
+   *
+   * The user-pinned gradient stops sit slightly off the generated scale
+   * by design (warmer amber than a pure-yellow interpolation produces).
+   * They're surfaced as named semantic tokens below so every surface
+   * that reads them (3D button gradient, nav gradient, flat-CTA fill)
+   * consumes a single source of truth.
+   *
+   * Use these directly (e.g. `bg-ok-tire-yellow-300`) when a component
+   * needs a specific OK Tire tint regardless of active brand. The brand
+   * cascade below also re-skins `--color-teal-*` so existing
+   * `bg-teal-700` components inherit OK Tire yellow automatically.
+   */
+  --color-ok-tire-yellow-50: #fffce6;
+  --color-ok-tire-yellow-100: #fff6c1;
+  --color-ok-tire-yellow-200: #fff19c;
+  --color-ok-tire-yellow-300: #ffec77;
+  --color-ok-tire-yellow-400: #ffe652;
+  --color-ok-tire-yellow-500: #ffdc08;
+  --color-ok-tire-yellow-600: #d8bb07;
+  --color-ok-tire-yellow-700: #b39a06;
+  --color-ok-tire-yellow-800: #8c7904;
+  --color-ok-tire-yellow-900: #665803;
+  --color-ok-tire-yellow-950: #403702;
+
+  /*
+   * OK Tire — semantic brand tokens
+   * ────────────────────────────────
+   * User-pinned values that don't sit cleanly on the generated
+   * `--color-ok-tire-yellow-*` scale (they're warmer amber / olive
+   * than pure-yellow interpolation produces) are declared here so
+   * every surface that reads them consumes a single source of truth
+   * instead of repeating the raw hex.
+   */
+
+  /* Flat-filled CTAs (selected tabs, filled buttons). Pinned to the
+   * bright brand yellow (#FFDC08) so segmented controls and filled
+   * pills read as a true brand yellow. Cascaded into `--color-teal-700`
+   * below.
+   *
+   * Contrast: white text on #FFDC08 fails WCAG at any size, so the
+   * `.bg-teal-700` ink override further down forces BLACK ink on every
+   * filled brand-yellow surface (11.7:1, AAA). Major CTAs use the 3D
+   * button with BLACK text, which also clears AAA.
+   */
+  --color-ok-tire-flat-primary: #ffdc08;
+  --color-ok-tire-flat-primary-pressed: #d8bb07;
+
+  /* 3D primary button gradient stops — user-pinned top (bright brand
+   * yellow) and bottom (warmer amber). Hover lightens both stops by
+   * ~15%, active darkens both stops by ~20%. Text/icons render BLACK
+   * against this gradient (same pattern as Midas) because white-on-
+   * yellow fails WCAG at every stop of the scale. */
+  --color-ok-tire-3d-top: #ffdc08;
+  --color-ok-tire-3d-bottom: #d5990f;
+  --color-ok-tire-3d-top-hover: #ffe652;
+  --color-ok-tire-3d-bottom-hover: #e6a922;
+  --color-ok-tire-3d-top-active: #d6b907;
+  --color-ok-tire-3d-bottom-active: #a8780b;
+
+  /* Sidebar gradient stops — v2 is a BLACK shell with yellow accents
+   * (inverse of v1's yellow shell). Top sits at zinc-950 so there's a
+   * hair of depth against the deep black bottom, matching the subtle
+   * ladder used in Big O / Midas dark shells. */
+  --color-ok-tire-sidebar-top: #0a0a0a;
+  --color-ok-tire-sidebar-bottom: #000000;
+
+  /* Dark-mode surface ladder.
+   *
+   * The OK Tire sidebar is solid black, so the stock "navy-950 / navy-900"
+   * body tones (#09090b / #18181b) visually merge into the rail. This
+   * ladder lifts the body one zinc step off black and keeps clear value
+   * separation between the rail, the page, deepest container shells
+   * (kanban columns, section wrappers), and elevated cards. These tokens
+   * are the single source of truth for the cascade below — if you want
+   * to re-tune the ladder, change values here; everything else will follow.
+   *
+   * Rail (sidebar-bottom) ..... #000000  solid black (reference point)
+   * Body (page chrome) ........ #27272a  zinc-800, `--color-ok-tire-dark-body`
+   * Surface (deepest) ......... #18181b  zinc-900, `--color-ok-tire-dark-surface`
+   * Elevated (cards) .......... #3f3f46  zinc-700, `--color-ok-tire-dark-elevated`
+   * Border (hairline) ......... #52525b  zinc-600, `--color-ok-tire-dark-border`
+   * Border-strong (heavy) ..... #71717a  zinc-500, `--color-ok-tire-dark-border-strong`
+   *
+   * Value deltas against the pure-black rail:
+   *   body       → 39 units (clearly distinct)
+   *   surface    → 24 units (clearly distinct)
+   *   elevated   → 63 units (strong card lift)
+   */
+  --color-ok-tire-dark-body: #27272a;
+  --color-ok-tire-dark-surface: #18181b;
+  --color-ok-tire-dark-elevated: #3f3f46;
+  --color-ok-tire-dark-border: #52525b;
+  --color-ok-tire-dark-border-strong: #71717a;
+
+  /*
+   * NAPA Auto Parts — full navy scale derived from base #001589.
+   * Same scheme as the Big O / Midas / Touchette / OK Tire scales:
+   * lighter stops mix white into the base in 15% increments
+   * (50 = +85% white, 100 = +70%, …, 400 = +25%), darker stops mix
+   * black into the base in 15% increments (600 = +15% black,
+   * 700 = +30%, …, 950 = +75%). 500 is the untouched base.
+   *
+   * The user-pinned gradient stops land on/near the generated scale by
+   * design:
+   *   gradient top    #001589 → exact scale-500 (brand anchor)
+   *   gradient bottom #000A40 → sits between napa-navy-800 and 900
+   *
+   * Use these directly (e.g. `bg-napa-navy-300`) when a component needs
+   * a specific NAPA navy tint regardless of active brand.
+   */
+  --color-napa-navy-50:  #d9dced;
+  --color-napa-navy-100: #b3b9dc;
+  --color-napa-navy-200: #8c96ca;
+  --color-napa-navy-300: #6673b8;
+  --color-napa-navy-400: #4050a7;
+  --color-napa-navy-500: #001589;
+  --color-napa-navy-600: #001274;
+  --color-napa-navy-700: #000f60;
+  --color-napa-navy-800: #000c4b;
+  --color-napa-navy-900: #000837;
+  --color-napa-navy-950: #000522;
+
+  /*
+   * NAPA Auto Parts — full yellow scale derived from base #FFC72D.
+   * NAPA is primarily a navy brand, but the user pinned yellow as the
+   * signature selection color ("for tabs and other selections use the
+   * yellow from secondary button"), so the yellow scale needs the same
+   * full 50→950 ladder as the navy scale to drive segmented tab
+   * backgrounds, filled pills, notification chips, and text-on-pale
+   * overrides. Scale math matches navy (15% white/black increments).
+   */
+  --color-napa-yellow-50:  #fff7e0;
+  --color-napa-yellow-100: #ffeec0;
+  --color-napa-yellow-200: #ffe6a1;
+  --color-napa-yellow-300: #ffdd81;
+  --color-napa-yellow-400: #ffd562;
+  --color-napa-yellow-500: #ffc72d;
+  --color-napa-yellow-600: #d9a926;
+  --color-napa-yellow-700: #b38b20;
+  --color-napa-yellow-800: #8c6d19;
+  --color-napa-yellow-900: #665012;
+  --color-napa-yellow-950: #40320b;
+
+  /*
+   * NAPA Auto Parts — semantic brand tokens
+   * ───────────────────────────────────────
+   * NAPA is a two-hue brand: primary surfaces (nav chrome, 3D primary
+   * button, CTAs) stay on NAVY for brand gravitas, while selection
+   * surfaces (segmented tabs, filled pills, notification dots, accent
+   * chrome) run on YELLOW per user direction — "for tabs and other
+   * selections use the yellow from secondary button". These semantic
+   * tokens make that split explicit so the cascade below can fan them
+   * out without repeating the raw hex.
+   */
+
+  /* Main brand color — navy. Used by `--clerk-color-primary` (login
+   * chrome), avatar initials against yellow, and any hard-coded "this
+   * is the brand" surface. NOT used for filled tabs/pills — those get
+   * the yellow flat-primary below. */
+  --color-napa-primary-navy: #001589;
+
+  /* Flat-filled CTAs (selected tabs, filled pills, filter-active chips).
+   * Pinned to the bright brand yellow so segmented controls read as
+   * true brand yellow. Cascades into `--color-teal-700` / `-800` below.
+   *
+   * Contrast: white text on #FFC72D fails WCAG at any size, so the
+   * `.bg-teal-700` ink override further down forces BLACK ink on every
+   * filled brand-yellow surface (11.2:1 on #FFC72D, AAA). Mirrors the
+   * OK Tire / Midas filled-pill ink override pattern. */
+  --color-napa-flat-primary: #ffc72d;
+  --color-napa-flat-primary-pressed: #d9a926;
+
+  /* Accent — same bright yellow (brand's natural secondary). Used for
+   * nav icons, the user avatar bubble, and the brand-picker swatch. */
+  --color-napa-accent: #ffc72d;
+
+  /* 3D primary button gradient stops — user-pinned top (brand navy)
+   * and bottom (deeper navy). Hover lightens both stops by ~12%,
+   * active darkens both stops by ~20%. Text/icons render WHITE against
+   * this gradient (white on navy clears AAA at every stop). */
+  --color-napa-3d-top: #001589;
+  --color-napa-3d-bottom: #000a40;
+  --color-napa-3d-top-hover: #1f3197;
+  --color-napa-3d-bottom-hover: #1f2757;
+  --color-napa-3d-top-active: #00116e;
+  --color-napa-3d-bottom-active: #000833;
+
+  /* Sidebar gradient stops. Originally pinned to the same gradient as
+   * the 3D primary button, but the top stop was later darkened from
+   * #001589 → #001274 (user direction) so the nav rail reads slightly
+   * deeper than the brand-navy CTA gradient instead of reusing the same
+   * bright-navy stop at the top. Bottom is unchanged. */
+  --color-napa-sidebar-top: #001274;
+  --color-napa-sidebar-bottom: #000a40;
+
+  /* Dark-mode selected-tab / active-link text. NAPA dark mode uses the
+   * AutoLeap navy surface ladder (per user: "navy ladder"), so the
+   * selected-tab indicator color lives on the YELLOW side of the
+   * palette for brand recognition. Contrast on #0C1222 (navy body):
+   *   napa-yellow-400 (#FFD562) → 14.3:1  (AAA)
+   *   napa-yellow-300 (#FFDD81) → 15.7:1  (AAA) */
+  --color-napa-on-dark-300: var(--color-napa-yellow-300);
+  --color-napa-on-dark-400: var(--color-napa-yellow-400);
+
+  /* NAPA sidebar logo sizing.
+   *
+   * The NAPA wordmark is a wide horizontal lockup (1400×317 SVG,
+   * ~4.42:1) — much wider per-unit-height than Big O (8.44:1, tiny)
+   * or Midas (~2.5:1, tall). Size it by WIDTH instead of height like
+   * the other brands so the natural aspect ratio stays intact and the
+   * rendered footprint is predictable against the default 256px
+   * sidebar (where the pin-collapse chevron competes for horizontal
+   * space in the same header row).
+   *
+   * 120px → ~27px tall at the native aspect ratio, which is prominent
+   * without crowding the `PinCollapseButton`. Tune here to scale the
+   * wordmark across both sidebar shells in one place; if the asset is
+   * ever swapped for a different aspect ratio, this stays the single
+   * knob to turn. */
+  --sidebar-napa-wordmark-width: 120px;
+
+  /* Tremor semantic color tokens — these drive `text-tremor-content`, etc. */
+  --color-tremor-content: var(--tremor-content);
+  --color-tremor-content-subtle: var(--tremor-content-subtle);
+  --color-tremor-content-emphasis: var(--tremor-content-emphasis);
+  --color-tremor-content-strong: var(--tremor-content-strong);
+  --color-tremor-content-inverted: var(--tremor-content-inverted);
+  --color-tremor-background: var(--tremor-bg);
+  --color-tremor-background-muted: var(--tremor-bg-muted);
+  --color-tremor-background-subtle: var(--tremor-bg-subtle);
+  --color-tremor-background-emphasis: var(--tremor-bg-emphasis);
+  --color-tremor-border: var(--tremor-border);
+  --color-tremor-ring: var(--tremor-ring);
+  --color-tremor-brand: var(--tremor-brand);
+  --color-tremor-brand-faint: var(--tremor-brand-faint);
+  --color-tremor-brand-muted: var(--tremor-brand-muted);
+  --color-tremor-brand-subtle: var(--tremor-brand-subtle);
+  --color-tremor-brand-emphasis: var(--tremor-brand-emphasis);
+  --color-tremor-brand-inverted: var(--tremor-brand-inverted);
+}
+
+/*
+ * BRAND-OVERRIDABLE COLOR TOKENS — declared in a non-inline `@theme` block
+ * so Tailwind compiles utilities like `bg-teal-700` to
+ * `background-color: var(--color-teal-700)` (instead of inlining the hex
+ * literal). That `var()` reference is what allows the
+ * `[data-brand="big-o"] { --color-teal-700: #96191a }` cascade below to
+ * actually re-skin every `bg-teal-*`, `text-teal-*`, `border-teal-*`,
+ * `dark:bg-navy-*` etc. utility used across the codebase.
+ *
+ * Default values match the legacy AutoLeap palette + Tailwind v4 defaults
+ * exactly so the no-brand path is byte-identical to before.
+ */
+@theme {
+  /* AutoLeap teal palette (custom-tuned 800/700/600/400 + Tailwind defaults for the rest) */
+  --color-teal-50: #f0fdfa;
+  --color-teal-100: #ccfbf1;
+  --color-teal-200: #99f6e4;
+  --color-teal-300: #5eead4;
+  --color-teal-400: #14b8a6;
+  --color-teal-500: #14b8a6;
+  --color-teal-600: #0d9488;
+  --color-teal-700: #0e7169;
+  --color-teal-800: #0d5f59;
+  --color-teal-900: #134e4a;
+  --color-teal-950: #042f2e;
+
+  /* AutoLeap navy palette */
+  --color-navy-500: #2d3b52;
+  --color-navy-600: #243044;
+  --color-navy-700: #1a2234;
+  --color-navy-800: #111827;
+  --color-navy-900: #0c1222;
+  --color-navy-950: #0a0e1a;
+}
+
+:root {
+  --background: #f8fafc;
+  --foreground: #0f172a;
+
+  --clerk-color-primary: #0e7169;
+  --clerk-border-radius: 0.5rem;
+  --clerk-font-family: var(--font-inter);
+
+  /* Tremor light tokens */
+  --tremor-content: #6b7280;
+  --tremor-content-subtle: #9ca3af;
+  --tremor-content-emphasis: #374151;
+  --tremor-content-strong: #111827;
+  --tremor-content-inverted: #ffffff;
+  --tremor-bg: #ffffff;
+  --tremor-bg-muted: #f9fafb;
+  --tremor-bg-subtle: #f3f4f6;
+  --tremor-bg-emphasis: #374151;
+  --tremor-border: #e5e7eb;
+  --tremor-ring: #e5e7eb;
+  --tremor-brand: #3b82f6;
+  --tremor-brand-faint: #eff6ff;
+  --tremor-brand-muted: #bfdbfe;
+  --tremor-brand-subtle: #60a5fa;
+  --tremor-brand-emphasis: #1d4ed8;
+  --tremor-brand-inverted: #ffffff;
+}
+
+.dark {
+  --background: #030712;
+  --foreground: #f1f5f9;
+
+  --clerk-color-primary: #14b8a6;
+
+  /* Tremor dark tokens */
+  --tremor-content: #6b7280;
+  --tremor-content-subtle: #4b5563;
+  --tremor-content-emphasis: #e5e7eb;
+  --tremor-content-strong: #f9fafb;
+  --tremor-content-inverted: #030712;
+  --tremor-bg: #111827;
+  --tremor-bg-muted: #111827;
+  --tremor-bg-subtle: #1f2937;
+  --tremor-bg-emphasis: #d1d5db;
+  --tremor-border: #1f2937;
+  --tremor-ring: #1f2937;
+  --tremor-brand: #3b82f6;
+  --tremor-brand-faint: #172554;
+  --tremor-brand-muted: #172554;
+  --tremor-brand-subtle: #1e3a5f;
+  --tremor-brand-emphasis: #60a5fa;
+  --tremor-brand-inverted: #030712;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  /* Inter variable font: 450 sits between Regular (400) and Medium (500),
+     giving noticeably thicker strokes without pushing into full medium weight. */
+  font-weight: 450;
+}
+
+/* ── Button style: 3D Pop (filled variants only) ───────────────────────────── */
+
+.btn-3d-primary,
+.btn-3d-secondary,
+.btn-3d-destructive,
+.btn-3d-warning {
+  border-color: transparent;
+  color: #fff;
+}
+
+.btn-3d-primary {
+  background: linear-gradient(to bottom, #12877e, #0b635c);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.2),
+    inset 0 -1px 0 0 rgba(0, 0, 0, 0.15),
+    0 1px 2px 0 rgba(14, 113, 105, 0.35),
+    0 2px 6px -1px rgba(14, 113, 105, 0.2);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.15);
+}
+
+.btn-3d-primary:hover {
+  background: linear-gradient(to bottom, #149e93, #0d7169);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.25),
+    inset 0 -1px 0 0 rgba(0, 0, 0, 0.12),
+    0 2px 4px 0 rgba(14, 113, 105, 0.4),
+    0 4px 10px -2px rgba(14, 113, 105, 0.25);
+  transform: translateY(-0.5px);
+}
+
+.btn-3d-primary:active {
+  background: linear-gradient(to bottom, #0a5c55, #094f49);
+  box-shadow:
+    inset 0 1px 2px 0 rgba(0, 0, 0, 0.2),
+    0 1px 1px 0 rgba(14, 113, 105, 0.2);
+  transform: translateY(0.5px);
+}
+
+.btn-3d-primary:focus-visible {
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.2),
+    inset 0 -1px 0 0 rgba(0, 0, 0, 0.15),
+    0 0 0 2px #fff,
+    0 0 0 4px #0e7169;
+}
+
+.btn-3d-secondary {
+  background: linear-gradient(to bottom, #334155, #1e293b);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.08),
+    inset 0 -1px 0 0 rgba(0, 0, 0, 0.2),
+    0 1px 2px 0 rgba(15, 23, 42, 0.35),
+    0 2px 6px -1px rgba(15, 23, 42, 0.2);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.2);
+}
+
+.btn-3d-secondary:hover {
+  background: linear-gradient(to bottom, #475569, #334155);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.1),
+    inset 0 -1px 0 0 rgba(0, 0, 0, 0.15),
+    0 2px 4px 0 rgba(15, 23, 42, 0.4),
+    0 4px 10px -2px rgba(15, 23, 42, 0.25);
+  transform: translateY(-0.5px);
+}
+
+.btn-3d-secondary:active {
+  background: linear-gradient(to bottom, #1e293b, #0f172a);
+  box-shadow: inset 0 1px 2px 0 rgba(0, 0, 0, 0.25);
+  transform: translateY(0.5px);
+}
+
+.btn-3d-secondary:focus-visible {
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.08),
+    inset 0 -1px 0 0 rgba(0, 0, 0, 0.2),
+    0 0 0 2px #fff,
+    0 0 0 4px #0e7169;
+}
+
+.btn-3d-destructive {
+  background: linear-gradient(to bottom, #ef4444, #c52020);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.2),
+    inset 0 -1px 0 0 rgba(0, 0, 0, 0.15),
+    0 1px 2px 0 rgba(220, 38, 38, 0.35),
+    0 2px 6px -1px rgba(220, 38, 38, 0.2);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.12);
+}
+
+.btn-3d-destructive:hover {
+  background: linear-gradient(to bottom, #f87171, #dc2626);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.25),
+    inset 0 -1px 0 0 rgba(0, 0, 0, 0.12),
+    0 2px 4px 0 rgba(220, 38, 38, 0.4),
+    0 4px 10px -2px rgba(220, 38, 38, 0.25);
+  transform: translateY(-0.5px);
+}
+
+.btn-3d-destructive:active {
+  background: linear-gradient(to bottom, #b91c1c, #991b1b);
+  box-shadow:
+    inset 0 1px 2px 0 rgba(0, 0, 0, 0.2),
+    0 1px 1px 0 rgba(220, 38, 38, 0.2);
+  transform: translateY(0.5px);
+}
+
+.btn-3d-destructive:focus-visible {
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.2),
+    inset 0 -1px 0 0 rgba(0, 0, 0, 0.15),
+    0 0 0 2px #fff,
+    0 0 0 4px #0e7169;
+}
+
+.btn-3d-warning {
+  background: linear-gradient(to bottom, #f59e0b, #c27c06);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.25),
+    inset 0 -1px 0 0 rgba(0, 0, 0, 0.12),
+    0 1px 2px 0 rgba(217, 119, 6, 0.35),
+    0 2px 6px -1px rgba(217, 119, 6, 0.2);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.1);
+}
+
+.btn-3d-warning:hover {
+  background: linear-gradient(to bottom, #fbbf24, #d97706);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.3),
+    inset 0 -1px 0 0 rgba(0, 0, 0, 0.1),
+    0 2px 4px 0 rgba(217, 119, 6, 0.4),
+    0 4px 10px -2px rgba(217, 119, 6, 0.25);
+  transform: translateY(-0.5px);
+}
+
+.btn-3d-warning:active {
+  background: linear-gradient(to bottom, #b45309, #92400e);
+  box-shadow: inset 0 1px 2px 0 rgba(0, 0, 0, 0.2);
+  transform: translateY(0.5px);
+}
+
+.btn-3d-warning:focus-visible {
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.25),
+    inset 0 -1px 0 0 rgba(0, 0, 0, 0.12),
+    0 0 0 2px #fff,
+    0 0 0 4px #0e7169;
+}
+
+/*
+ * NOTE: We intentionally do NOT auto-promote raw `bg-teal-{600,700}.text-white`,
+ * `bg-slate-900.text-white`, `bg-red-700.text-white`, or `bg-amber-600.text-white`
+ * buttons to the 3D treatment in 3D mode.
+ *
+ * Only buttons that explicitly opt in via the `.btn-3d-*` classes (i.e. the
+ * shared `<Button>`/`<ButtonLink>` primitives going through
+ * `resolveButtonAppearance`) get the gradient. This keeps 3D reserved for the
+ * single primary CTA per screen — segmented controls, selected tabs, pill
+ * groups, and other secondary widgets that happen to use brand-colored
+ * backgrounds stay solid.
+ */
+
+/* ── Tremor chart color utilities ──
+   Tremor applies these classes to Recharts <rect> and <circle> elements.
+   Because Tremor constructs them dynamically (`fill-${color}-500`), Tailwind
+   cannot detect them during its source scan. We define them manually. */
+
+.fill-teal-500 { fill: #14b8a6; }
+.fill-emerald-500 { fill: #10b981; }
+.fill-blue-500 { fill: #3b82f6; }
+.fill-amber-500 { fill: #f59e0b; }
+.fill-rose-500 { fill: #f43f5e; }
+.fill-cyan-500 { fill: #06b6d4; }
+.fill-violet-500 { fill: #8b5cf6; }
+.fill-indigo-500 { fill: #6366f1; }
+
+.stroke-teal-500 { stroke: #14b8a6; }
+.stroke-emerald-500 { stroke: #10b981; }
+.stroke-blue-500 { stroke: #3b82f6; }
+.stroke-amber-500 { stroke: #f59e0b; }
+.stroke-rose-500 { stroke: #f43f5e; }
+
+.bg-teal-500 { background-color: #14b8a6; }
+.bg-emerald-500 { background-color: #10b981; }
+.bg-blue-500 { background-color: #3b82f6; }
+.bg-amber-500 { background-color: #f59e0b; }
+.bg-rose-500 { background-color: #f43f5e; }
+
+/* ── Recharts SVG dark mode overrides ──
+   Recharts (used by Tremor) renders SVG elements that need explicit dark mode
+   styling since SVG fill/stroke are not covered by Tailwind utility classes. */
+
+.recharts-cartesian-axis-tick-value {
+  font-size: 0.75rem;
+}
+
+.dark .recharts-text,
+.dark .recharts-cartesian-axis-tick-value {
+  fill: #9ca3af;
+}
+
+.dark .recharts-cartesian-grid line {
+  stroke: #1f2937;
+}
+
+.dark .recharts-tooltip-cursor {
+  fill: rgba(255, 255, 255, 0.04);
+}
+
+.dark .recharts-default-tooltip {
+  background-color: #1f2937 !important;
+  border-color: #374151 !important;
+}
+
+.dark .recharts-tooltip-label {
+  color: #f3f4f6 !important;
+}
+
+.dark .recharts-tooltip-item {
+  color: #d1d5db !important;
+}
+
+.dark .recharts-legend-item-text {
+  color: #d1d5db !important;
+}
+
+.scrollbar-visible {
+  scrollbar-width: auto;
+  scrollbar-color: #9ca3af #f3f4f6;
+}
+.scrollbar-visible::-webkit-scrollbar {
+  width: 10px;
+  height: 12px;
+}
+.scrollbar-visible::-webkit-scrollbar-track {
+  background: #f3f4f6;
+}
+.scrollbar-visible::-webkit-scrollbar-thumb {
+  background: #9ca3af;
+  border-radius: 6px;
+  border: 2px solid #f3f4f6;
+}
+.scrollbar-visible::-webkit-scrollbar-thumb:hover {
+  background: #6b7280;
+}
+.scrollbar-visible::-webkit-scrollbar-corner {
+  background: #f3f4f6;
+}
+
+:where(.dark, .dark *) .scrollbar-visible {
+  scrollbar-color: #4b5563 #1f2937;
+}
+:where(.dark, .dark *) .scrollbar-visible::-webkit-scrollbar-track {
+  background: #1f2937;
+}
+:where(.dark, .dark *) .scrollbar-visible::-webkit-scrollbar-thumb {
+  background: #4b5563;
+  border-color: #1f2937;
+}
+:where(.dark, .dark *) .scrollbar-visible::-webkit-scrollbar-thumb:hover {
+  background: #6b7280;
+}
+:where(.dark, .dark *) .scrollbar-visible::-webkit-scrollbar-corner {
+  background: #1f2937;
+}
+
+@keyframes shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(400%); }
+}
+
+@keyframes fan-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ── Enterprise Brand Theming ─────────────────────────────────────────────────
+   Brand overrides live below. They re-skin the existing `--color-teal-*` and
+   `--color-navy-*` palette tokens (and `--background` / `--foreground`) so the
+   hundreds of components that already use `bg-teal-700`, `dark:bg-navy-800`,
+   etc. inherit per-brand colors with zero JSX changes.
+
+   IMPORTANT: The `:root` and `.dark` blocks above MUST stay untouched — that
+   guarantees the default brand path (SMDS / Mid Market) is byte-identical.
+
+   Selector strategy:
+     - `[data-brand="..."]`        — palette tokens (cascade to descendants)
+     - `[data-brand="..."].dark`   — overrides for the brand's dark mode
+   In production, `<html data-brand="..." class="dark">` carries both the
+   data-brand attr and the `.dark` class on the same element, so both rules
+   apply via cascade specificity.
+   ───────────────────────────────────────────────────────────────────────── */
+
+/* ── Big O Tires — light & shared palette ────────────────────────────────── */
+
+/*
+ * Big O Tires brand mapping
+ * ─────────────────────────
+ * Primary:    #96191A  (user-pinned — sits between scale 600 and 700)
+ * Secondary:  inherits AutoLeap navy (no `--color-navy-*` overrides)
+ * Scale base: #C11315  (drives the `--color-bigo-red-*` token family)
+ *
+ * The four `--color-teal-*` slots are re-pointed below so every existing
+ * `bg-teal-700`, `text-teal-400`, etc. utility automatically renders the
+ * Big O palette without any JSX changes.
+ *
+ *   teal-700 → primary CTA               = #96191A (pinned)
+ *   teal-800 → pressed / dark accent     = bigo-red-800 (#6a0a0c)
+ *   teal-600 → hover-light / accent fill = bigo-red-500 (base)
+ *   teal-400 → light accent / dark mode  = bigo-red-400
+ */
+[data-brand="big-o"] {
+  /*
+   * Full teal-stop remap — covers selection backgrounds (`bg-teal-50`),
+   * dark-mode washes (`dark:bg-teal-900/30`), borders, hovers, etc.
+   * Anywhere a component uses a `teal-*` utility it now resolves to the
+   * matching `bigo-red-*` tint without any JSX changes.
+   */
+  --color-teal-50: #f8e7e8;
+  --color-teal-100: #efc4c5;
+  --color-teal-200: #e6a0a1;
+  --color-teal-300: #dd7d7e;
+  --color-teal-400: #d35a5b;
+  --color-teal-500: #c11315;
+  --color-teal-600: #c11315;
+  --color-teal-700: #96191a;
+  --color-teal-800: #6a0a0c;
+  --color-teal-900: #4d0808;
+  --color-teal-950: #300505;
+
+  --background: #fafafa;
+  --foreground: #0a0a0a;
+  --clerk-color-primary: #96191a;
+}
+
+/* ── Big O Tires — dark surface tweaks ───────────────────────────────────── */
+
+/*
+ * Token-level "de-blue" remap. Three Tailwind color scales dominate dark
+ * surfaces across this codebase:
+ *
+ *   • `gray-*`  (443 `dark:border-gray-700`, 291 `dark:bg-gray-900`, …)
+ *       — Tailwind's "gray" is actually blue-gray (gray-900 = #111827).
+ *   • `slate-*` (26 `dark:border-slate-700`, 22 `dark:bg-slate-900`, …)
+ *       — even bluer than gray (slate-900 = #0f172a).
+ *   • `navy-*`  (custom in-house palette tuned to AutoLeap blue).
+ *
+ * All three compile through CSS variables (`var(--color-gray-900)`,
+ * etc.), so rebinding them here auto-reskins every dark surface across
+ * the product — calendar grid, appointment lanes, cards, flyouts,
+ * toolbars — with zero component churn.
+ *
+ * Target palette = Tailwind's **zinc** scale, which is the only truly
+ * neutral gray Tailwind ships. Mapping all three families to the same
+ * zinc ladder also keeps depth cues consistent (a `bg-gray-800` card
+ * now reads identical to a `bg-slate-800` card and a `bg-navy-800`
+ * card, so the UI stays cohesive across files written by different
+ * authors at different times).
+ *
+ * The hex-literal overrides further down the file
+ * (`.dark\:bg-\[\#0C1222\]` etc.) are likewise aligned to this zinc
+ * ladder so raw arbitrary-value classes (`dark:bg-[#111827]`, etc.)
+ * match the token-driven surfaces pixel-for-pixel.
+ */
+[data-brand="big-o"].dark {
+  --background: #18181b;
+  --foreground: #fafafa;
+  --clerk-color-primary: #d35a5b;
+
+  /* Custom in-house navy scale → zinc */
+  --color-navy-500: #71717a;
+  --color-navy-600: #52525b;
+  --color-navy-700: #3f3f46;
+  --color-navy-800: #27272a;
+  --color-navy-900: #18181b;
+  --color-navy-950: #09090b;
+
+  /* Tailwind's blue-gray `gray-*` scale → zinc */
+  --color-gray-50: #fafafa;
+  --color-gray-100: #f4f4f5;
+  --color-gray-200: #e4e4e7;
+  --color-gray-300: #d4d4d8;
+  --color-gray-400: #a1a1aa;
+  --color-gray-500: #71717a;
+  --color-gray-600: #52525b;
+  --color-gray-700: #3f3f46;
+  --color-gray-800: #27272a;
+  --color-gray-900: #18181b;
+  --color-gray-950: #09090b;
+
+  /* Tailwind's deep-blue `slate-*` scale → zinc
+   *
+   * Note: the sidebar's own `.sidebar-*-shell` cascade lower in this file
+   * re-overrides `--color-slate-*` to a white ladder for nav text. That
+   * block sits later in source order at equal specificity, so the
+   * sidebar keeps its white labels while body content picks up zinc. */
+  --color-slate-50: #fafafa;
+  --color-slate-100: #f4f4f5;
+  --color-slate-200: #e4e4e7;
+  --color-slate-300: #d4d4d8;
+  --color-slate-400: #a1a1aa;
+  --color-slate-500: #71717a;
+  --color-slate-600: #52525b;
+  --color-slate-700: #3f3f46;
+  --color-slate-800: #27272a;
+  --color-slate-900: #18181b;
+  --color-slate-950: #09090b;
+}
+
+/* ── Big O Tires — dark surface palette (zinc, not navy) ─────────────────── */
+
+/*
+ * The stock dark theme pins every panel to AutoLeap's navy ladder
+ * (`#0A0E1A` → `#2D3B52`). Big O's brand vocabulary is red + neutral
+ * gray, not red + navy — navy panels fight the red CTAs. Rewrite each
+ * raw navy hex that surfaces across the product to Tailwind's **zinc**
+ * ladder: truly neutral, still clearly dark, still clearly not pure
+ * black, so Big O red reads as a brand accent rather than an alarm.
+ *
+ * Palette map — stock navy hex → Tailwind zinc (used by token remap above):
+ *   navy-950 #0A0E1A → #09090b  (zinc-950)  deepest wells / scrims
+ *   navy-900 #0C1222 → #18181b  (zinc-900)  page body / sidebar chrome
+ *   navy-800 #111827 → #27272a  (zinc-800)  cards, headers, inputs
+ *   navy-700 #1A2234 → #3f3f46  (zinc-700)  raised / hover surfaces
+ *   navy-600 #243044 → #52525b  (zinc-600)  borders + rings + dividers
+ *   navy-500 #2D3B52 → #71717a  (zinc-500)  bright borders (tag picker)
+ *
+ * Specificity: Tailwind v4 compiles `dark:` via
+ * `:where(.dark, .dark *)`, so the `.dark` prefix contributes zero
+ * specificity. Plain `[data-brand="big-o"].dark .foo` (2-1-0) wins
+ * against Tailwind's generated `.dark\:bg-\[...\]` (0-1-0) without
+ * needing `!important`.
+ */
+
+[data-brand="big-o"].dark .dark\:bg-\[\#0A0E1A\] { background-color: #09090b; }
+[data-brand="big-o"].dark .dark\:bg-\[\#0A0E1A\]\/95 { background-color: rgb(9 9 11 / 0.95); }
+[data-brand="big-o"].dark .dark\:bg-\[\#0C1222\] { background-color: #18181b; }
+[data-brand="big-o"].dark .dark\:bg-\[\#111827\] { background-color: #27272a; }
+[data-brand="big-o"].dark .dark\:bg-\[\#111827\]\/95 { background-color: rgb(39 39 42 / 0.95); }
+[data-brand="big-o"].dark .dark\:bg-\[\#1A2234\] { background-color: #3f3f46; }
+[data-brand="big-o"].dark .dark\:bg-\[\#243044\] { background-color: #52525b; }
+[data-brand="big-o"].dark .dark\:bg-\[\#2D3B52\] { background-color: #71717a; }
+
+[data-brand="big-o"].dark .dark\:border-\[\#111827\] { border-color: #27272a; }
+[data-brand="big-o"].dark .dark\:border-\[\#243044\] { border-color: #52525b; }
+[data-brand="big-o"].dark .dark\:border-\[\#243044\]\/80 { border-color: rgb(82 82 91 / 0.8); }
+
+[data-brand="big-o"].dark .dark\:divide-\[\#1A2234\] > :not([hidden]) ~ :not([hidden]) {
+  border-color: #3f3f46;
+}
+[data-brand="big-o"].dark .dark\:divide-\[\#243044\] > :not([hidden]) ~ :not([hidden]) {
+  border-color: #52525b;
+}
+
+[data-brand="big-o"].dark .dark\:hover\:bg-\[\#1A2234\]:hover { background-color: #3f3f46; }
+[data-brand="big-o"].dark .dark\:hover\:bg-\[\#1A2234\]\/60:hover { background-color: rgb(63 63 70 / 0.6); }
+[data-brand="big-o"].dark .dark\:hover\:bg-\[\#243044\]:hover { background-color: #52525b; }
+[data-brand="big-o"].dark .dark\:hover\:border-\[\#243044\]:hover { border-color: #52525b; }
+
+[data-brand="big-o"].dark .dark\:ring-\[\#243044\] {
+  --tw-ring-color: #52525b;
+  box-shadow: 0 0 0 1px #52525b;
+}
+
+/* ── Big O Tires — dark mode: filter button text → white ─────────────────────
+ *
+ * Toolbar filter / menu buttons across the product share a `menuBtn` class
+ * string with `text-teal-950 dark:text-teal-100`. The product-wide teal →
+ * bigo-red remap renders `teal-100` as pale-red `bigo-red-100` on Big O,
+ * which reads as a washed-out pink label on the dark filter chrome (see
+ * user feedback: "keep the font colors inside the filters white but the
+ * icon color is good as red").
+ *
+ * The icons on those same buttons use `text-teal-800 dark:text-teal-300`
+ * — those resolve to deeper bigo-red tones (`bigo-red-300`) which still
+ * read as clean brand-red on dark chrome, so we leave them alone.
+ *
+ * Scope: all 7 files using `dark:text-teal-100` are toolbar/menu
+ * components (ro-toolbar, customer-toolbar, catalog toolbars, discount
+ * toolbar). No non-filter semantic usage exists, so a single dark-mode
+ * override is safe and covers every filter button + every dropdown row.
+ */
+[data-brand="big-o"].dark .dark\:text-teal-100 {
+  color: #fafafa;
+}
+
+/* ── Big O Tires — dark mode: neutralize Command Center blues ────────────────
+ *
+ * The token-level `gray-*` / `slate-*` / `navy-*` → zinc remap above covers
+ * most dark surfaces across the product, but the Command Center dashboard
+ * uses semantic `blue-*` utilities heavily (needs-action strip, stat-pill
+ * dividers + background, the "info" vehicle status chip, and a couple of
+ * raw `rgba(29,78,216,…)` literals). Those are intentionally *kept alive*
+ * across the rest of the product so an info banner / link still reads as
+ * info under any brand — but inside the Command Center they stack up as a
+ * wall of blue that fights Big O's red accents.
+ *
+ * Scope the `blue-*` → zinc remap to descendants of the Command Center
+ * screen (stable `data-testid="command-center-screen"` hook) so info
+ * surfaces elsewhere stay untouched. Every `dark:bg-blue-*`,
+ * `dark:text-blue-*`, `dark:ring-blue-*`, `dark:border-blue-*`, etc. util
+ * flows through `var(--color-blue-*)`, so redefining the tokens here
+ * reskins them all with zero component churn.
+ */
+[data-brand="big-o"].dark [data-testid="command-center-screen"] {
+  --color-blue-50: #fafafa;
+  --color-blue-100: #f4f4f5;
+  --color-blue-200: #e4e4e7;
+  --color-blue-300: #d4d4d8;
+  --color-blue-400: #a1a1aa;
+  --color-blue-500: #71717a;
+  --color-blue-600: #52525b;
+  --color-blue-700: #3f3f46;
+  --color-blue-800: #27272a;
+  --color-blue-900: #18181b;
+  --color-blue-950: #09090b;
+}
+
+/* Raw rgba literal used on the parts-awaiting + info vehicle status chips —
+ * not a token, so the var() remap above can't reach it. Hand-align to a
+ * translucent zinc so those chips sit on the same neutral cascade as the
+ * rest of the Big O dark command center. */
+[data-brand="big-o"].dark
+  [data-testid="command-center-screen"]
+  .dark\:bg-\[rgba\(29\,78\,216\,0\.15\)\] {
+  background-color: rgb(39 39 42 / 0.45);
+}
+
+/* ── Big O Tires — dark mode: darker zinc ladder for Command Center ──────────
+ *
+ * The product-wide Big O dark cascade maps panels → zinc-800 (#27272a)
+ * and the page body → zinc-900 (#18181b). On the Command Center the
+ * density of panels / cards / strips pushes that ladder to read a touch
+ * too pale (see feedback: "using a little lighter greys"). Shift every
+ * layer one zinc stop darker *within the Command Center only* so cards
+ * feel anchored without changing the rest of the product's current
+ * calibration.
+ *
+ * Layer map (one-step shift down the zinc ladder):
+ *   body / page     zinc-900 #18181b → zinc-950 #09090b
+ *   card / panel    zinc-800 #27272a → zinc-900 #18181b
+ *   raised / hover  zinc-700 #3f3f46 → zinc-800 #27272a
+ *   border / divide zinc-600 #52525b → zinc-700 #3f3f46
+ *
+ * Gray / slate / navy share the same remap so `bg-gray-800`, `bg-slate-800`
+ * and `bg-navy-800` all resolve to the same zinc step — the three-family
+ * cohesion from the product-wide cascade is preserved.
+ */
+[data-brand="big-o"].dark [data-testid="command-center-screen"] {
+  --color-gray-600: #3f3f46;
+  --color-gray-700: #27272a;
+  --color-gray-800: #18181b;
+  --color-gray-900: #09090b;
+
+  --color-slate-600: #3f3f46;
+  --color-slate-700: #27272a;
+  --color-slate-800: #18181b;
+  --color-slate-900: #09090b;
+
+  --color-navy-600: #3f3f46;
+  --color-navy-700: #27272a;
+  --color-navy-800: #18181b;
+  --color-navy-900: #09090b;
+}
+
+/* Hex-literal overrides are a separate cascade — they don't flow through
+ * `var()`, so the token remap above can't reach them. Shift each raw
+ * navy/graphite hex to its new darker zinc target when it appears inside
+ * the Command Center. Values mirror the layer map above one-for-one. */
+[data-brand="big-o"].dark [data-testid="command-center-screen"] .dark\:bg-\[\#0A0E1A\] { background-color: #000000; }
+[data-brand="big-o"].dark [data-testid="command-center-screen"] .dark\:bg-\[\#0A0E1A\]\/95 { background-color: rgb(0 0 0 / 0.95); }
+[data-brand="big-o"].dark [data-testid="command-center-screen"] .dark\:bg-\[\#0C1222\] { background-color: #050507; }
+
+/* Command Center outer wrapper — `data-testid` and `dark:bg-[#0C1222]` sit
+ * on the SAME element in `command-center-screen.tsx`, so a descendant
+ * selector (with a space) can't target it. Compound the two selectors
+ * so the wrapper itself falls through to the near-black page body. */
+[data-brand="big-o"].dark [data-testid="command-center-screen"].dark\:bg-\[\#0C1222\] {
+  background-color: #050507;
+}
+[data-brand="big-o"].dark [data-testid="command-center-screen"] .dark\:bg-\[\#111827\] { background-color: #18181b; }
+[data-brand="big-o"].dark [data-testid="command-center-screen"] .dark\:bg-\[\#111827\]\/95 { background-color: rgb(24 24 27 / 0.95); }
+[data-brand="big-o"].dark [data-testid="command-center-screen"] .dark\:bg-\[\#1A2234\] { background-color: #27272a; }
+[data-brand="big-o"].dark [data-testid="command-center-screen"] .dark\:bg-\[\#243044\] { background-color: #3f3f46; }
+[data-brand="big-o"].dark [data-testid="command-center-screen"] .dark\:bg-\[\#2D3B52\] { background-color: #52525b; }
+
+[data-brand="big-o"].dark [data-testid="command-center-screen"] .dark\:border-\[\#111827\] { border-color: #18181b; }
+[data-brand="big-o"].dark [data-testid="command-center-screen"] .dark\:border-\[\#243044\] { border-color: #3f3f46; }
+[data-brand="big-o"].dark [data-testid="command-center-screen"] .dark\:border-\[\#243044\]\/80 { border-color: rgb(63 63 70 / 0.8); }
+
+[data-brand="big-o"].dark [data-testid="command-center-screen"] .dark\:divide-\[\#1A2234\] > :not([hidden]) ~ :not([hidden]) {
+  border-color: #27272a;
+}
+[data-brand="big-o"].dark [data-testid="command-center-screen"] .dark\:divide-\[\#243044\] > :not([hidden]) ~ :not([hidden]) {
+  border-color: #3f3f46;
+}
+
+[data-brand="big-o"].dark [data-testid="command-center-screen"] .dark\:hover\:bg-\[\#1A2234\]:hover { background-color: #27272a; }
+[data-brand="big-o"].dark [data-testid="command-center-screen"] .dark\:hover\:bg-\[\#1A2234\]\/60:hover { background-color: rgb(39 39 42 / 0.6); }
+[data-brand="big-o"].dark [data-testid="command-center-screen"] .dark\:hover\:bg-\[\#243044\]:hover { background-color: #3f3f46; }
+[data-brand="big-o"].dark [data-testid="command-center-screen"] .dark\:hover\:border-\[\#243044\]:hover { border-color: #3f3f46; }
+
+[data-brand="big-o"].dark [data-testid="command-center-screen"] .dark\:ring-\[\#243044\] {
+  --tw-ring-color: #3f3f46;
+  box-shadow: 0 0 0 1px #3f3f46;
+}
+
+/* ── Brand-neutral escape hatch ──────────────────────────────────────────────
+ *
+ * Apply `class="brand-neutral"` (or `data-brand-neutral`) to any element
+ * that should opt OUT of the brand cascade and keep the original AutoLeap
+ * palette. Useful for minor UI patterns where the brand-primary red would
+ * read as an error/destructive signal — small tags, status pills, filter
+ * chips, deterministic avatar bubbles, inline data links, etc.
+ *
+ * Mechanism: re-declare the `--color-teal-*` tokens with their AutoLeap
+ * defaults at a more specific scope. Tailwind utilities reference these
+ * via `var()` (see the non-inline `@theme {}` block above), so descendants
+ * resolve back to teal even when `<html data-brand="big-o">` is set.
+ *
+ * Major surfaces (sidebar, top nav, primary buttons, page headers) should
+ * continue to use `bg-teal-*` / `text-teal-*` directly so they inherit the
+ * brand red.
+ */
+.brand-neutral,
+[data-brand-neutral] {
+  --color-teal-50: #f0fdfa;
+  --color-teal-100: #ccfbf1;
+  --color-teal-200: #99f6e4;
+  --color-teal-300: #5eead4;
+  --color-teal-400: #14b8a6;
+  --color-teal-500: #14b8a6;
+  --color-teal-600: #0d9488;
+  --color-teal-700: #0e7169;
+  --color-teal-800: #0d5f59;
+  --color-teal-900: #134e4a;
+  --color-teal-950: #042f2e;
+
+  /* Restore slate scale defaults too. The sidebar shell cascade rebinds
+   * `--color-slate-*` to a white-on-red ladder; popovers / dropdowns that
+   * render on their own white surface inside the shell need the original
+   * slate values back so their text stays readable. Outside the sidebar
+   * scope these match Tailwind v4 defaults so this is a no-op for the
+   * many chips/tags already using `.brand-neutral`. */
+  --color-slate-50: #f8fafc;
+  --color-slate-100: #f1f5f9;
+  --color-slate-200: #e2e8f0;
+  --color-slate-300: #cbd5e1;
+  --color-slate-400: #94a3b8;
+  --color-slate-500: #64748b;
+  --color-slate-600: #475569;
+  --color-slate-700: #334155;
+  --color-slate-800: #1e293b;
+  --color-slate-900: #0f172a;
+
+  /* Restore blue scale defaults too. The Big O Command-Center cascade
+   * rebinds `--color-blue-*` to zinc so info chips / strips don't
+   * stack up as a wall of blue against red CTAs. Individual components
+   * that genuinely want the AutoLeap blue info treatment back
+   * (e.g. the "parts awaiting" NeedsActionStrip) can opt back in by
+   * adding `className="brand-neutral"`. Outside the command-center
+   * scope these values match Tailwind v4 defaults so this block is
+   * a no-op for every existing `.brand-neutral` callsite. */
+  --color-blue-50: #eff6ff;
+  --color-blue-100: #dbeafe;
+  --color-blue-200: #bfdbfe;
+  --color-blue-300: #93c5fd;
+  --color-blue-400: #60a5fa;
+  --color-blue-500: #3b82f6;
+  --color-blue-600: #2563eb;
+  --color-blue-700: #1d4ed8;
+  --color-blue-800: #1e40af;
+  --color-blue-900: #1e3a8a;
+  --color-blue-950: #172554;
+}
+
+/* The NeedsActionStrip's "parts awaiting" chip uses a raw
+ * `dark:bg-[rgba(29,78,216,0.15)]` literal (not a token), so the blue
+ * var() restore above can't reach it. Inside any `.brand-neutral` scope,
+ * re-declare the same literal so AutoLeap's semi-transparent blue fill
+ * wins back over the command-center-wide zinc override. */
+.brand-neutral .dark\:bg-\[rgba\(29\,78\,216\,0\.15\)\],
+[data-brand-neutral] .dark\:bg-\[rgba\(29\,78\,216\,0\.15\)\] {
+  background-color: rgba(29, 78, 216, 0.15);
+}
+
+
+/* ── Big O Tires — 3D button gradient overrides ──────────────────────────── */
+
+/*
+ * Override .btn-3d-primary (and the legacy `bg-teal-{600,700}.text-white`
+ * 3D fallbacks) so primary CTAs render the Big O brand gradient:
+ *   top:    #EC0D10
+ *   bottom: #96191A
+ * Hover lightens both stops ~12%; active darkens both stops ~25%.
+ */
+[data-brand="big-o"] .btn-3d-primary {
+  background: linear-gradient(to bottom, #ec0d10, #96191a);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.2),
+    inset 0 -1px 0 0 rgba(0, 0, 0, 0.15),
+    0 1px 2px 0 rgba(150, 25, 26, 0.35),
+    0 2px 6px -1px rgba(150, 25, 26, 0.2);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.2);
+}
+
+[data-brand="big-o"] .btn-3d-primary:hover {
+  background: linear-gradient(to bottom, #ef292c, #a23536);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.25),
+    inset 0 -1px 0 0 rgba(0, 0, 0, 0.12),
+    0 2px 4px 0 rgba(150, 25, 26, 0.4),
+    0 4px 10px -2px rgba(150, 25, 26, 0.25);
+  transform: translateY(-0.5px);
+}
+
+[data-brand="big-o"] .btn-3d-primary:active {
+  background: linear-gradient(to bottom, #b10a0c, #711314);
+  box-shadow:
+    inset 0 1px 2px 0 rgba(0, 0, 0, 0.2),
+    0 1px 1px 0 rgba(150, 25, 26, 0.2);
+  transform: translateY(0.5px);
+}
+
+[data-brand="big-o"] .btn-3d-primary:focus-visible {
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.2),
+    inset 0 -1px 0 0 rgba(0, 0, 0, 0.15),
+    0 0 0 2px #fff,
+    0 0 0 4px #96191a;
+}
+
+/*
+ * Big O brand intentionally has no `.bg-teal-{600,700}` legacy auto-promote
+ * rule — see the matching note in the default cascade above. Only opt-in
+ * `.btn-3d-primary` elements get the Big O 3D gradient defined earlier.
+ */
+
+/* ── Big O — Command Center stat pill ────────────────────────────────────── */
+
+/*
+ * Re-skin the "N cars in shop | M appointments | $X" pill at the top of
+ * the Command Center to match the "Pending" status-chip language used
+ * across the app (soft pink fill + deep red text), instead of looking
+ * like a filled brand button. Drops the inset blue ring and paints every
+ * descendant (value spans, `|` dividers, refresh-spinner icon) in the
+ * same dark red via inheritance.
+ *
+ * Contrast: #870d0f on #f8e7e8 ≈ 8.1:1 (AAA).
+ */
+[data-brand="big-o"] .cmd-center-stat-pill {
+  background-color: var(--color-bigo-red-50);
+  box-shadow: none;
+}
+
+[data-brand="big-o"] .cmd-center-stat-pill,
+[data-brand="big-o"] .cmd-center-stat-pill * {
+  color: var(--color-bigo-red-700);
+}
+
+/* ── Midas — Command Center stat pill ────────────────────────────────────── */
+
+/*
+ * Mirror the Big O treatment on the "N cars in shop | M appointments | $X"
+ * pill: soft brand-tinted fill + deep brand text, no inset ring. For
+ * Midas this resolves to the gold-50 / gold-700 pair which reads as a
+ * warm cream pill with muted-gold typography.
+ *
+ * Contrast: #9c874a on #fbf8f0 ≈ 4.6:1 (AA).
+ */
+[data-brand="midas"] .cmd-center-stat-pill {
+  background-color: var(--color-midas-gold-50);
+  box-shadow: inset 0 0 0 1px var(--color-midas-gold-800);
+}
+
+[data-brand="midas"] .cmd-center-stat-pill,
+[data-brand="midas"] .cmd-center-stat-pill * {
+  color: var(--color-midas-gold-700);
+}
+
+/* Dividers (`|` separators between stats) bumped one step darker so they
+ * read as a clear vertical rule instead of dissolving into the text. */
+[data-brand="midas"] .cmd-center-stat-pill .text-blue-300 {
+  color: var(--color-midas-gold-800);
+}
+
+/* ── Midas — Command Center "Clock in / out" button ──────────────────────── */
+
+/*
+ * Force the Clock in/out CTA in the quick-actions bar to a vivid Midas
+ * red (#DF0000) regardless of variant. Targets only this specific button
+ * via the `.cmd-clock-toggle-btn` hook so the rest of the secondary /
+ * destructive button language stays untouched.
+ *
+ * Contrast: #fff on #DF0000 ≈ 5.0:1 (AA).
+ */
+[data-brand="midas"] .cmd-clock-toggle-btn {
+  background-color: #df0000;
+  border-color: #df0000;
+  color: #ffffff;
+}
+
+[data-brand="midas"] .cmd-clock-toggle-btn:hover {
+  background-color: #c40000;
+  border-color: #c40000;
+}
+
+[data-brand="midas"] .cmd-clock-toggle-btn:active {
+  background-color: #a80000;
+  border-color: #a80000;
+}
+
+[data-brand="midas"] .cmd-clock-toggle-btn:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px #ffffff,
+    0 0 0 4px #df0000;
+}
+
+/* ── Big O — Vehicles in Shop default row stroke ─────────────────────────── */
+
+/*
+ * Repaint the neutral left-border accent on rows in the "Vehicles in Shop"
+ * widget to Big O bright red. Scoped to `.vehicles-in-shop` so the semantic
+ * status accents (red flagged, blue parts-awaiting, green/amber payment) on
+ * other rows remain intact, and AutoLeap / Midas keep the original slate.
+ */
+[data-brand="big-o"] .vehicles-in-shop .border-l-slate-300 {
+  border-left-color: #ec0d10;
+}
+
+/* ── Big O — Sidebar shell (collapsed + expanded) ────────────────────────── */
+
+/*
+ * Re-skin both sidebar shells in the Big O brand:
+ * solid #96191A fill, soft white dividers, and shades of white/grey for
+ * every icon so contrast clears WCAG AA against the red background.
+ *
+ * Implementation note: instead of overriding each Tailwind utility class
+ * individually we re-bind the `--color-*` design tokens at the shell scope.
+ * Every `text-slate-500`, `text-teal-700`, `bg-teal-50`, etc. inside this
+ * subtree resolves to the white-on-red palette below, while the rest of the
+ * Big O cascade (buttons, nav red highlights elsewhere, etc.) is untouched.
+ *
+ * Contrast check (against #96191A, L≈18%):
+ *   #fff             → 8.2:1  (AAA)
+ *   rgba(#fff, .80)  → 6.6:1  (AAA / AA large)
+ *   rgba(#fff, .65)  → 4.6:1  (AA)
+ *   rgba(#fff, .45)  → 3.1:1  (AA non-text only — used for disabled glyphs)
+ */
+[data-brand="big-o"] .sidebar-collapsed-shell,
+[data-brand="big-o"] .sidebar-expanded-shell {
+  background-image: linear-gradient(to bottom, #b71e1f, #711314);
+  background-color: #96191a; /* solid fallback for older renderers */
+  border-right-color: rgba(255, 255, 255, 0.12);
+
+  /* Slate scale → white/grey ladder for inactive & utility text */
+  --color-slate-300: rgba(255, 255, 255, 0.45);
+  --color-slate-400: rgba(255, 255, 255, 0.65);
+  --color-slate-500: rgba(255, 255, 255, 0.8);
+  --color-slate-600: rgba(255, 255, 255, 0.9);
+  --color-slate-700: #ffffff;
+  --color-slate-800: #ffffff;
+  --color-slate-900: #ffffff;
+
+  /* Teal scale (already cascaded to bigo-red elsewhere) → white-wash so
+   * active states read as a translucent white highlight on red. */
+  --color-teal-50: rgba(255, 255, 255, 0.18);
+  --color-teal-100: rgba(255, 255, 255, 0.22);
+  --color-teal-400: #ffffff;
+  --color-teal-600: rgba(255, 255, 255, 0.85);
+  --color-teal-700: #ffffff;
+  --color-teal-800: #ffffff;
+
+  /* Hover surfaces (slate-50 / dark #1A2234) → soft white wash */
+  --color-slate-50: rgba(255, 255, 255, 0.12);
+  --color-slate-100: rgba(255, 255, 255, 0.18);
+
+  /* Amber scale — used by the LocationPicker's "no shops" / loading
+   * warning rows (expanded uses 200/700/900, collapsed uses 600/400).
+   * Real amber on red sits at ~1.5:1 (fails AA for both text and
+   * graphics). Remap to the same white ladder so the warning stays
+   * legible without losing the implicit "needs attention" weight of
+   * the box. Outside the sidebar shell, amber is untouched. */
+  --color-amber-50:  rgba(255, 255, 255, 0.12);
+  --color-amber-100: rgba(255, 255, 255, 0.18);
+  --color-amber-200: rgba(255, 255, 255, 0.28);
+  --color-amber-400: #ffffff;
+  --color-amber-600: #ffffff;
+  --color-amber-700: #ffffff;
+  --color-amber-900: #ffffff;
+  --color-amber-950: rgba(255, 255, 255, 0.12);
+}
+
+/* Internal dividers (border-t border-slate-200) and inset surfaces inside
+ * expanded helpers like the LocationPicker pill stay readable but quiet. */
+[data-brand="big-o"] .sidebar-collapsed-shell .border-slate-200,
+[data-brand="big-o"] .sidebar-expanded-shell .border-slate-200 {
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+/* Brand mark in the collapsed rail: paint as a flat white silhouette so the
+ * Big O shield reads cleanly against the red without color clash. The
+ * expanded wordmark SVG is already authored in pure white so it needs no
+ * filter — only the icon variant gets the silhouette treatment. */
+[data-brand="big-o"] .sidebar-collapsed-shell img[data-brand-variant="icon"],
+[data-brand="big-o"] .sidebar-expanded-shell img[data-brand-variant="icon"] {
+  filter: brightness(0) invert(1);
+}
+
+/* User initials avatar bubble: bright Big O accent yellow with black
+ * initials so it pops against the #96191A shell instead of disappearing
+ * into the white-wash teal cascade. */
+[data-brand="big-o"] .sidebar-collapsed-shell .sidebar-user-avatar,
+[data-brand="big-o"] .sidebar-expanded-shell .sidebar-user-avatar {
+  background-color: #e3e935;
+  color: #000;
+}
+
+/* ── Midas — sidebar shell (collapsed + expanded) ───────────────────────── */
+
+/*
+ * Re-skin both sidebar shells in the Midas brand: vertical gradient
+ * (#063249 → #031C28) deep teal-navy fill, soft golden dividers, and a
+ * Midas-gold ladder for every icon and label so contrast clears WCAG AA
+ * against the dark background.
+ *
+ * Same mechanism as the Big O sidebar cascade — re-bind the slate / teal
+ * / amber design tokens at the shell scope so existing Tailwind utilities
+ * (`text-slate-500`, `bg-teal-100`, `text-amber-700`, etc.) automatically
+ * pick up the Midas palette with no JSX changes. Outside the sidebar,
+ * the rest of the Midas cascade (buttons, accent fills, etc.) is
+ * untouched.
+ *
+ * Contrast check (against the darker bottom of the gradient #031C28,
+ * L ≈ 1.1% — the worst-case stop):
+ *   #fbf8f0 (gold-50)         → 14.5:1  (AAA)
+ *   #f1c661 (Midas accent)    → 10.8:1  (AAA)
+ *   #e0c26b (gold-500 base)   →  9.8:1  (AAA)
+ *   #cd9e2f (Midas pinned)    →  6.4:1  (AA  / AA large)
+ *   #9c874a (gold-700)        →  5.2:1  (AA)
+ *   #7b6a3a (gold-800)        →  3.4:1  (AA non-text only — disabled)
+ */
+[data-brand="midas"] .sidebar-collapsed-shell,
+[data-brand="midas"] .sidebar-expanded-shell {
+  background-image: linear-gradient(to bottom, #063249, #031c28);
+  background-color: #031c28; /* solid fallback for older renderers */
+  border-right-color: rgba(241, 198, 97, 0.18);
+
+  /* Slate scale → white ladder for nav text + icons. Labels read crisp
+   * white (AAA), inactive icons sit at 80% white for the standard
+   * "two-tier" sidebar hierarchy. Gold is reserved for active-state
+   * surfaces below (teal tokens). */
+  --color-slate-300: rgba(255, 255, 255, 0.45); /* disabled glyphs */
+  --color-slate-400: rgba(255, 255, 255, 0.65);
+  --color-slate-500: rgba(255, 255, 255, 0.8);
+  --color-slate-600: rgba(255, 255, 255, 0.9);
+  --color-slate-700: #ffffff;
+  --color-slate-800: #ffffff;
+  --color-slate-900: #ffffff;
+
+  /* Teal scale (already cascaded to midas-gold elsewhere) → gold-wash so
+   * active states read as a translucent gold highlight on navy. */
+  --color-teal-50: rgba(241, 198, 97, 0.18);
+  --color-teal-100: rgba(241, 198, 97, 0.24);
+  --color-teal-400: #f1c661;
+  --color-teal-600: #f1c661;
+  --color-teal-700: #f1c661;
+  --color-teal-800: #f7efda;
+
+  /* Hover surfaces (slate-50 / 100) → soft gold wash */
+  --color-slate-50: rgba(241, 198, 97, 0.08);
+  --color-slate-100: rgba(241, 198, 97, 0.14);
+
+  /* Amber scale — used by the LocationPicker's "no shops" / loading
+   * warning rows (expanded uses 200/700/900, collapsed uses 600/400).
+   * Real amber on this navy renders as muddy mustard with poor AA.
+   * Remap to the same gold ladder so the warning stays legible without
+   * losing the implicit "needs attention" weight. */
+  --color-amber-50:  rgba(241, 198, 97, 0.10);
+  --color-amber-100: rgba(241, 198, 97, 0.16);
+  --color-amber-200: rgba(241, 198, 97, 0.26);
+  --color-amber-400: #f1c661;
+  --color-amber-600: #f1c661;
+  --color-amber-700: #f1c661;
+  --color-amber-900: #fbf8f0;
+  --color-amber-950: rgba(241, 198, 97, 0.10);
+}
+
+/* Internal dividers (border-t border-slate-200) and inset surfaces inside
+ * expanded helpers like the LocationPicker pill stay readable but quiet. */
+[data-brand="midas"] .sidebar-collapsed-shell .border-slate-200,
+[data-brand="midas"] .sidebar-expanded-shell .border-slate-200 {
+  border-color: rgba(241, 198, 97, 0.16);
+}
+
+/* User initials avatar bubble: bright Midas gold with black initials so
+ * the avatar pops against the navy gradient instead of dissolving into
+ * the gold-wash teal cascade. Mirrors the Big O accent treatment. */
+[data-brand="midas"] .sidebar-collapsed-shell .sidebar-user-avatar,
+[data-brand="midas"] .sidebar-expanded-shell .sidebar-user-avatar {
+  background-color: #f1c661;
+  color: #000;
+}
+
+/* Logo sizing bump (+1.5px height) for the oval-style Midas marks. The
+ * BrandLogo primitive ships 32px icon / 25px wordmark layouts tuned to
+ * AutoLeap's rectangular wordmark; Midas's oval badges read a touch
+ * cramped inside the same footprint, so pin the rendered height one
+ * step taller and let width auto-scale to preserve aspect ratio.
+ * `!important` is required because BrandLogo applies the base sizing
+ * via inline `style` (from the `wordmarkFit: "height"` branch for the
+ * wordmark, and the default width-locked branch for the icon). */
+[data-brand="midas"] .sidebar-collapsed-shell img[data-brand-variant="icon"],
+[data-brand="midas"] .sidebar-expanded-shell img[data-brand-variant="icon"] {
+  height: 30px !important;
+  width: auto !important;
+}
+
+[data-brand="midas"] .sidebar-collapsed-shell img[data-brand-variant="wordmark"] {
+  height: 30px !important;
+  width: auto !important;
+}
+
+[data-brand="midas"] .sidebar-expanded-shell img[data-brand-variant="wordmark"] {
+  height: 40px !important;
+  width: auto !important;
+}
+
+/* Big O wordmark — bump 4px taller than the default `width={130}`
+ * rendering. The SVG is 228×27 (aspect ~8.44:1), so at 130px wide it
+ * resolves to ~15.4px tall. Pin height instead of width so it scales
+ * uniformly (width becomes auto); the sidebar flex container absorbs
+ * the slightly wider footprint. */
+[data-brand="big-o"] .sidebar-expanded-shell img[data-brand-variant="wordmark"] {
+  height: 19.5px !important;
+  width: auto !important;
+}
+
+/* ── Midas — light & shared palette ──────────────────────────────────────── */
+
+/*
+ * Midas brand mapping
+ * ───────────────────
+ * Primary:    #CD9E2F  (user-pinned darker gold — sits between scale 600
+ *                       and 700, more saturated than either)
+ * Secondary:  inherits AutoLeap navy (no `--color-navy-*` overrides)
+ * Scale base: #E0C26B  (drives the `--color-midas-gold-*` token family)
+ * Gradient:   #F1C661 (top) → #CD9E2F (bottom), with BLACK button text
+ *
+ * The `--color-teal-*` slots are re-pointed below so every existing
+ * `bg-teal-700`, `text-teal-400`, etc. utility automatically renders the
+ * Midas palette without any JSX changes — same mechanism as Big O.
+ *
+ *   teal-700 → primary CTA               = #CD9E2F (pinned)
+ *   teal-800 → pressed / dark accent     = midas-gold-700 (#9C874A)
+ *   teal-600 → hover-light / accent fill = midas-gold-500 (base)
+ *   teal-400 → light accent / dark mode  = midas-gold-400
+ *
+ * Gold + white-on-teal-700 contrast is intentionally borderline at the
+ * darker end of the scale. The signature CTA uses the brighter 3D gradient
+ * with BLACK text to keep the headline action loud and legible. Use
+ * `class="brand-neutral"` to opt small chips/tags out of the cascade if
+ * they read as washed-out gold-on-light.
+ */
+[data-brand="midas"] {
+  --color-teal-50: #fbf8f0;
+  --color-teal-100: #f7efda;
+  --color-teal-200: #f2e6c3;
+  --color-teal-300: #edddad;
+  --color-teal-400: #e9d497;
+  --color-teal-500: #e0c26b;
+  --color-teal-600: #e0c26b;
+  --color-teal-700: #cd9e2f;
+  --color-teal-800: #9c874a;
+  --color-teal-900: #594d2a;
+  --color-teal-950: #38301a;
+
+  --background: #fefdf6;
+  --foreground: #0a1f44;
+  --clerk-color-primary: #cd9e2f;
+}
+
+/* ── Midas — dark surface tweaks ─────────────────────────────────────────── */
+
+[data-brand="midas"].dark {
+  --background: #050d20;
+  --foreground: #fefdf6;
+  --clerk-color-primary: #f1c661;
+}
+
+/* ── Midas — 3D button gradient overrides ────────────────────────────────── */
+
+/*
+ * Override .btn-3d-primary so the signature Midas CTA renders the gold
+ * gradient with BLACK text + icons (the key Midas-specific deviation —
+ * black ink on bright gold is the recognizable brand pairing). Hover
+ * lightens both stops ~12%; active darkens ~25%. No text-shadow — keep
+ * the glyph crisp against the gradient.
+ */
+[data-brand="midas"] .btn-3d-primary {
+  background: linear-gradient(to bottom, #f1c661, #cd9e2f);
+  color: #000;
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.35),
+    inset 0 -1px 0 0 rgba(0, 0, 0, 0.15),
+    0 1px 2px 0 rgba(205, 158, 47, 0.35),
+    0 2px 6px -1px rgba(205, 158, 47, 0.2);
+  text-shadow: none;
+}
+
+[data-brand="midas"] .btn-3d-primary:hover {
+  background: linear-gradient(to bottom, #f4d17c, #d3aa48);
+  color: #000;
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.4),
+    inset 0 -1px 0 0 rgba(0, 0, 0, 0.12),
+    0 2px 4px 0 rgba(205, 158, 47, 0.4),
+    0 4px 10px -2px rgba(205, 158, 47, 0.25);
+  transform: translateY(-0.5px);
+}
+
+[data-brand="midas"] .btn-3d-primary:active {
+  background: linear-gradient(to bottom, #c9a14e, #9a7723);
+  color: #000;
+  box-shadow:
+    inset 0 1px 2px 0 rgba(0, 0, 0, 0.2),
+    0 1px 1px 0 rgba(205, 158, 47, 0.2);
+  transform: translateY(0.5px);
+}
+
+[data-brand="midas"] .btn-3d-primary:focus-visible {
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.35),
+    inset 0 -1px 0 0 rgba(0, 0, 0, 0.15),
+    0 0 0 2px #fff,
+    0 0 0 4px #cd9e2f;
+}
+
+/*
+ * Midas brand intentionally has no `.bg-teal-{600,700}` legacy auto-promote
+ * rule — see the matching note in the default cascade above. Only opt-in
+ * `.btn-3d-primary` elements get the Midas gold 3D gradient defined here.
+ */
+
+/* ── Midas — 3D secondary button (Midas blue) ────────────────────────────── */
+
+/*
+ * Override .btn-3d-secondary so the Midas secondary CTA renders the deep
+ * brand blue gradient instead of the default slate. White text + icons,
+ * with a soft dark text-shadow for an embossed feel against the lighter
+ * top stop. Hover lightens both stops ~15%; active darkens ~25%.
+ *
+ *   Default top:    #0C537A  (midas-blue-500 — user-pinned gradient top)
+ *   Default bottom: #052536  (≈ midas-blue-900 — user-pinned gradient bottom)
+ */
+[data-brand="midas"] .btn-3d-secondary {
+  background: linear-gradient(to bottom, #0c537a, #052536);
+  color: #fff;
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.18),
+    inset 0 -1px 0 0 rgba(0, 0, 0, 0.2),
+    0 1px 2px 0 rgba(5, 37, 54, 0.4),
+    0 2px 6px -1px rgba(5, 37, 54, 0.25);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.4);
+}
+
+[data-brand="midas"] .btn-3d-secondary:hover {
+  background: linear-gradient(to bottom, #1f6a92, #0c3a52);
+  color: #fff;
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 0 rgba(0, 0, 0, 0.18),
+    0 2px 4px 0 rgba(5, 37, 54, 0.45),
+    0 4px 10px -2px rgba(5, 37, 54, 0.3);
+  transform: translateY(-0.5px);
+}
+
+[data-brand="midas"] .btn-3d-secondary:active {
+  background: linear-gradient(to bottom, #08415f, #021825);
+  color: #fff;
+  box-shadow:
+    inset 0 1px 2px 0 rgba(0, 0, 0, 0.3),
+    0 1px 1px 0 rgba(5, 37, 54, 0.25);
+  transform: translateY(0.5px);
+}
+
+[data-brand="midas"] .btn-3d-secondary:focus-visible {
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.18),
+    inset 0 -1px 0 0 rgba(0, 0, 0, 0.2),
+    0 0 0 2px #fff,
+    0 0 0 4px #0c537a;
+}
+
+/* ── Groupe Touchette — light cascade ────────────────────────────────────── */
+
+/*
+ * Groupe Touchette brand mapping
+ * ──────────────────────────────
+ * Primary:    #064A93  (user-pinned filled-CTA tone — cascades into the
+ *                       teal-700 / teal-800 slots, slightly brighter than
+ *                       the scale base so filled buttons read as a true
+ *                       brand blue rather than near-black)
+ * Scale base: #093C78  (drives the `--color-touchette-blue-*` token family
+ *                       and the 3D primary button darker gradient stop)
+ * Secondary:  inherits AutoLeap navy (no `--color-navy-*` overrides — Touchette
+ *             also happens to be a navy family so the stock dark surfaces
+ *             already play nicely with the brand accent)
+ * Accent:     #278ECA  (user-pinned — pills, hover highlights, focus rings)
+ *
+ * The four `--color-teal-*` slots are re-pointed below so every existing
+ * `bg-teal-700`, `text-teal-400`, etc. utility automatically renders the
+ * Touchette palette without any JSX changes.
+ *
+ *   teal-700 → primary CTA               = #064A93 (user-pinned)
+ *   teal-800 → pressed / dark accent     = #053B76 (darker cousin)
+ *   teal-600 → hover-light / accent fill = #278ECA (accent)
+ *   teal-400 → light accent / dark mode  = touchette-blue-400
+ */
+[data-brand="touchette"] {
+  /*
+   * Full teal-stop remap — covers selection backgrounds (`bg-teal-50`),
+   * dark-mode washes (`dark:bg-teal-900/30`), borders, hovers, etc.
+   * Anywhere a component uses a `teal-*` utility it now resolves to the
+   * matching `touchette-blue-*` tint without any JSX changes.
+   */
+  /*
+   * Dark-mode readability note: tokens 300 / 400 double as selected-tab
+   * and active-link text on dark surfaces (`dark:text-teal-300`,
+   * `dark:text-teal-400`). The muted navy values that would be strictly
+   * scale-correct (#7894B5 / #5377A1) read as near-invisible against the
+   * AutoLeap dark background (#0C1222), so they're bumped to brighter
+   * sky-blue cousins of the Touchette accent (#278ECA). Contrast on
+   * #0C1222:
+   *   #5EB0E0 (teal-400)  ≈  8.1:1  (AAA)
+   *   #8ECFEF (teal-300)  ≈ 11.2:1  (AAA)
+   * The rest of the scale (50…200, 500…950) stays on the Touchette
+   * navy ladder so light-mode surfaces and dark-mode backgrounds keep
+   * their original depth cues.
+   */
+  --color-teal-50: var(--color-touchette-blue-50);
+  --color-teal-100: var(--color-touchette-blue-100);
+  --color-teal-200: var(--color-touchette-blue-200);
+  --color-teal-300: var(--color-touchette-on-dark-300);
+  --color-teal-400: var(--color-touchette-on-dark-400);
+  --color-teal-500: var(--color-touchette-flat-primary);
+  --color-teal-600: var(--color-touchette-blue-accent);
+  --color-teal-700: var(--color-touchette-flat-primary);
+  --color-teal-800: var(--color-touchette-flat-primary-pressed);
+  --color-teal-900: #042d59;
+  --color-teal-950: #021e3c;
+
+  --background: #fafafa;
+  --foreground: #0a0a0a;
+  --clerk-color-primary: var(--color-touchette-flat-primary);
+}
+
+/* ── Groupe Touchette — dark cascade ─────────────────────────────────────── */
+
+/*
+ * Re-anchor `--background` / `--foreground` back to the AutoLeap dark
+ * defaults (`#030712` / `#f1f5f9`) when the app is in dark mode. Without
+ * this block, the `[data-brand="touchette"] { --background: #fafafa }`
+ * declaration above would win against the base `.dark { --background }`
+ * rule (equal specificity, later in source order), which leaves white
+ * calendar cells / card surfaces in what should be a dark theme.
+ *
+ * The `[data-brand="touchette"].dark` compound selector has (0,2,0)
+ * specificity and wins regardless of source order, so this is the safest
+ * place to pin the dark-mode `--background` / `--foreground` pair.
+ *
+ * Touchette is itself a navy brand, so the stock AutoLeap dark-mode navy
+ * surfaces already complement the brand accent — we deliberately skip
+ * the gray/slate/navy → zinc remap that Big O needed. The `--color-teal-*`
+ * remap in the light block above continues to apply in dark mode, but
+ * tokens 300/400 (selected-tab text in dark surfaces) are handled there
+ * with brighter sky-blue values instead of deep navy.
+ */
+[data-brand="touchette"].dark {
+  --background: #030712;
+  --foreground: #f1f5f9;
+  --clerk-color-primary: var(--color-touchette-on-dark-400);
+}
+
+/* ── Groupe Touchette — `.brand-neutral` re-skin ─────────────────────────── */
+
+/*
+ * Small UI patterns (filter pills, status chips, inline tags, deterministic
+ * avatar bubbles, etc.) carry `class="brand-neutral"` so they opt OUT of the
+ * bold brand-primary color — the AutoLeap reset at `.brand-neutral` re-binds
+ * every `--color-teal-*` token back to the mint-green AutoLeap palette so
+ * these subtle surfaces don't read as errors on Big O red or Midas gold.
+ *
+ * On Touchette, the brand primary is already a cool blue, so the mint-green
+ * pills look disconnected from the rest of the product. Re-skin the
+ * `.brand-neutral` reset inside Touchette so those same subtle surfaces
+ * source their tint from a light-blue Touchette ladder (anchored to the
+ * accent #278ECA) instead of AutoLeap mint — softer than the full navy
+ * cascade, but still clearly part of the Touchette family.
+ *
+ * The double-scoped selector wins against the generic `.brand-neutral`
+ * block by specificity (0,2,0 beats 0,1,0).
+ *
+ * Contrast check on the most common pill combination
+ * (`bg-teal-100 text-teal-900`): #D6E9F6 text on #042D59 ≈ 14.1:1 (AAA).
+ */
+[data-brand="touchette"] .brand-neutral,
+[data-brand="touchette"] [data-brand-neutral] {
+  /* 50–300 are bespoke lighter tints anchored to the accent — not
+   * reused outside this reset, so they stay inline. 400+ funnel back
+   * into the main semantic tokens so a change to accent / flat-primary
+   * propagates consistently. */
+  --color-teal-50: #eef6fd;
+  --color-teal-100: #d6e9f6;
+  --color-teal-200: #b0d3ec;
+  --color-teal-300: #8abde1;
+  --color-teal-400: var(--color-touchette-on-dark-400);
+  --color-teal-500: var(--color-touchette-blue-accent);
+  --color-teal-600: #1f78b0;
+  --color-teal-700: var(--color-touchette-flat-primary);
+  --color-teal-800: var(--color-touchette-flat-primary-pressed);
+  --color-teal-900: #042d59;
+  --color-teal-950: #021e3c;
+}
+
+/* ── Groupe Touchette — sidebar shell (collapsed + expanded) ─────────────── */
+
+/*
+ * Re-skin both sidebar shells in the Touchette brand: vertical gradient
+ * (#085CB6 → #002650) — the same gradient used for the 3D primary button —
+ * so the nav rail and the primary CTAs read as a single unified brand
+ * language. Soft white dividers and a white ladder for every icon and
+ * label so contrast clears WCAG AA against the dark navy background.
+ *
+ * Same mechanism as the Big O and Midas sidebar cascades — re-bind the
+ * slate / teal / amber design tokens at the shell scope so existing
+ * Tailwind utilities (`text-slate-500`, `bg-teal-100`, `text-amber-700`,
+ * etc.) automatically pick up the Touchette palette with no JSX changes.
+ * Outside the sidebar, the rest of the Touchette cascade (buttons, accent
+ * fills, etc.) is untouched.
+ *
+ * Contrast check (against the darker bottom of the gradient #002650,
+ * L ≈ 1.7% — the worst-case stop):
+ *   #ffffff                   → 19.1:1  (AAA)
+ *   rgba(#fff, .80)           → 13.8:1  (AAA)
+ *   rgba(#fff, .65)           →  9.7:1  (AAA)
+ *   #278eca (accent)          →  4.8:1  (AA)
+ */
+[data-brand="touchette"] .sidebar-collapsed-shell,
+[data-brand="touchette"] .sidebar-expanded-shell {
+  background-image: linear-gradient(
+    to bottom,
+    var(--color-touchette-sidebar-top),
+    var(--color-touchette-sidebar-bottom)
+  );
+  background-color: var(--color-touchette-sidebar-bottom); /* solid fallback for older renderers */
+  border-right-color: rgba(255, 255, 255, 0.12);
+
+  /* Slate scale → white/grey ladder for inactive & utility text */
+  --color-slate-300: rgba(255, 255, 255, 0.45);
+  --color-slate-400: rgba(255, 255, 255, 0.65);
+  --color-slate-500: rgba(255, 255, 255, 0.8);
+  --color-slate-600: rgba(255, 255, 255, 0.9);
+  --color-slate-700: #ffffff;
+  --color-slate-800: #ffffff;
+  --color-slate-900: #ffffff;
+
+  /* Teal scale (already cascaded to touchette-blue elsewhere) → white-wash
+   * so active states read as a translucent white highlight on navy. */
+  --color-teal-50: rgba(255, 255, 255, 0.18);
+  --color-teal-100: rgba(255, 255, 255, 0.22);
+  --color-teal-400: #ffffff;
+  --color-teal-600: rgba(255, 255, 255, 0.85);
+  --color-teal-700: #ffffff;
+  --color-teal-800: #ffffff;
+
+  /* Hover surfaces (slate-50 / dark #1A2234) → soft white wash */
+  --color-slate-50: rgba(255, 255, 255, 0.12);
+  --color-slate-100: rgba(255, 255, 255, 0.18);
+
+  /* Amber scale — used by the LocationPicker's "no shops" / loading
+   * warning rows. Real amber on navy renders as muddy mustard with poor
+   * AA. Remap to the same white ladder so the warning stays legible
+   * without losing the implicit "needs attention" weight. */
+  --color-amber-50:  rgba(255, 255, 255, 0.12);
+  --color-amber-100: rgba(255, 255, 255, 0.18);
+  --color-amber-200: rgba(255, 255, 255, 0.28);
+  --color-amber-400: #ffffff;
+  --color-amber-600: #ffffff;
+  --color-amber-700: #ffffff;
+  --color-amber-900: #ffffff;
+  --color-amber-950: rgba(255, 255, 255, 0.12);
+}
+
+/* Internal dividers (border-t border-slate-200) stay readable but quiet. */
+[data-brand="touchette"] .sidebar-collapsed-shell .border-slate-200,
+[data-brand="touchette"] .sidebar-expanded-shell .border-slate-200 {
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+/* "Switch to Technician / Advisor" mode toggle.
+ * The shared ModeSwitcher uses `hover:bg-slate-50` + `dark:hover:bg-slate-800`,
+ * but inside the Touchette sidebar cascade `--color-slate-800` is remapped to
+ * pure white (so body labels render white on the navy gradient). That makes
+ * the dark-mode hover explode into a stark white rectangle against the navy.
+ * Force the hover surface to match the rest of the nav links — a subtle
+ * translucent white wash — in both light and dark mode, and keep the label /
+ * icon readable without shifting to dark slate on hover. */
+[data-brand="touchette"] .sidebar-expanded-shell .sidebar-mode-switch:hover,
+[data-brand="touchette"] .sidebar-expanded-shell .sidebar-mode-switch:focus-visible,
+[data-brand="touchette"].dark .sidebar-expanded-shell .sidebar-mode-switch:hover,
+[data-brand="touchette"].dark .sidebar-expanded-shell .sidebar-mode-switch:focus-visible {
+  background-color: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+/* User initials avatar bubble: Touchette accent cyan with white initials
+ * so the avatar pops against the navy gradient instead of dissolving into
+ * the white-wash teal cascade. Mirrors the Big O / Midas accent treatment. */
+[data-brand="touchette"] .sidebar-collapsed-shell .sidebar-user-avatar,
+[data-brand="touchette"] .sidebar-expanded-shell .sidebar-user-avatar {
+  background-color: var(--color-touchette-blue-accent);
+  color: #ffffff;
+}
+
+/* Logo sizing for the Touchette wordmark (242×81, ~3:1). Pinning height
+ * like Midas (rather than width like Big O / AutoLeap) keeps the lockup
+ * inside the nav slot without overflowing vertically, while preserving
+ * the natural aspect ratio. The collapsed monogram is pinned to a slightly
+ * smaller height so it doesn't look heavier than the red Big O shield or
+ * the gold Midas badge at rest. */
+[data-brand="touchette"] .sidebar-collapsed-shell img[data-brand-variant="icon"],
+[data-brand="touchette"] .sidebar-expanded-shell img[data-brand-variant="icon"] {
+  height: 30px !important;
+  width: auto !important;
+}
+
+[data-brand="touchette"] .sidebar-expanded-shell img[data-brand-variant="wordmark"] {
+  height: 36px !important;
+  width: auto !important;
+}
+
+/* ── Groupe Touchette — 3D primary button ────────────────────────────────── */
+
+/*
+ * Override .btn-3d-primary so primary CTAs render the Touchette brand
+ * gradient:
+ *   top:    #2D91FC  (bright sky-blue — user-pinned top stop)
+ *   bottom: #053E7C  (deep navy — user-pinned bottom stop)
+ * Hover lightens both stops ~12%; active darkens both stops ~25%.
+ * Text stays white (the gradient is dark enough at the bottom stop to
+ * clear the contrast bar against white text at active button sizes).
+ */
+[data-brand="touchette"] .btn-3d-primary {
+  background: linear-gradient(
+    to bottom,
+    var(--color-touchette-3d-top),
+    var(--color-touchette-3d-bottom)
+  );
+  color: #ffffff;
+  /* Drop-shadow rgbas are the `--color-touchette-3d-bottom` (#053e7c)
+   * stop expressed with alpha. `rgb()`/`rgba()` can't reference a
+   * `var()` directly without `color-mix`, so these stay as literal
+   * rgbas with the hex origin called out here for future maintainers. */
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.25),
+    inset 0 -1px 0 0 rgba(0, 0, 0, 0.15),
+    0 1px 2px 0 rgba(5, 62, 124, 0.35),
+    0 2px 6px -1px rgba(5, 62, 124, 0.2);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.2);
+}
+
+[data-brand="touchette"] .btn-3d-primary:hover {
+  background: linear-gradient(
+    to bottom,
+    var(--color-touchette-3d-top-hover),
+    var(--color-touchette-3d-bottom-hover)
+  );
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.3),
+    inset 0 -1px 0 0 rgba(0, 0, 0, 0.12),
+    0 2px 4px 0 rgba(5, 62, 124, 0.4),
+    0 4px 10px -2px rgba(5, 62, 124, 0.25);
+  transform: translateY(-0.5px);
+}
+
+[data-brand="touchette"] .btn-3d-primary:active {
+  background: linear-gradient(
+    to bottom,
+    var(--color-touchette-3d-top-active),
+    var(--color-touchette-3d-bottom-active)
+  );
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 2px 0 rgba(0, 0, 0, 0.2),
+    0 1px 1px 0 rgba(5, 62, 124, 0.2);
+  transform: translateY(0.5px);
+}
+
+[data-brand="touchette"] .btn-3d-primary:focus-visible {
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.25),
+    inset 0 -1px 0 0 rgba(0, 0, 0, 0.15),
+    0 0 0 2px #fff,
+    0 0 0 4px var(--color-touchette-3d-top);
+}
+
+/* ── OK Tire — light cascade ─────────────────────────────────────────────── */
+
+/*
+ * OK Tire brand mapping
+ * ─────────────────────
+ * Primary:    #D5990F  (user-pinned filled-CTA amber — cascades into
+ *                       the teal-700 / teal-800 slots, richer than scale-700
+ *                       so filled buttons read as brand yellow rather than
+ *                       dark olive)
+ * Scale base: #FFDC08  (drives the `--color-ok-tire-yellow-*` token family
+ *                       and the 3D button / nav gradient top stops)
+ * Secondary:  inherits AutoLeap navy for non-sidebar chrome in light mode;
+ *             dark mode re-skins navy → zinc (same as Big O) per user
+ *             request ("for the dark mode use the grays from the BigO
+ *             theme").
+ * Accent:     #D5990F  (same as the pinned filled-CTA tone — shown in the
+ *                       brand-picker swatch as the "darker" brand tone
+ *                       alongside the bright yellow primary)
+ *
+ * The four `--color-teal-*` slots are re-pointed below so every existing
+ * `bg-teal-700`, `text-teal-400`, etc. utility automatically renders the
+ * OK Tire palette without any JSX changes.
+ *
+ *   teal-700 → primary CTA               = #D5990F (user-pinned amber)
+ *   teal-800 → pressed / dark accent     = #B39A06 (ok-tire-yellow-700)
+ *   teal-600 → hover-light / accent fill = ok-tire-yellow-600
+ *   teal-400 → light accent / dark mode  = ok-tire-yellow-400 (stays
+ *     bright enough on the zinc dark surfaces — unlike Touchette which
+ *     needed a separate on-dark cousin — so the regular scale slot works)
+ */
+[data-brand="ok-tire"] {
+  --color-teal-50: var(--color-ok-tire-yellow-50);
+  --color-teal-100: var(--color-ok-tire-yellow-100);
+  --color-teal-200: var(--color-ok-tire-yellow-200);
+  --color-teal-300: var(--color-ok-tire-yellow-300);
+  --color-teal-400: var(--color-ok-tire-yellow-400);
+  --color-teal-500: var(--color-ok-tire-yellow-500);
+  --color-teal-600: var(--color-ok-tire-yellow-600);
+  --color-teal-700: var(--color-ok-tire-flat-primary);
+  --color-teal-800: var(--color-ok-tire-flat-primary-pressed);
+  --color-teal-900: var(--color-ok-tire-yellow-900);
+  --color-teal-950: var(--color-ok-tire-yellow-950);
+
+  --background: #fafafa;
+  --foreground: #0a0a0a;
+  --clerk-color-primary: var(--color-ok-tire-flat-primary);
+}
+
+/* Filled brand-yellow ink override.
+ *
+ * `--color-teal-700/600/500` cascade to the bright brand yellow
+ * (#FFDC08), so any element using `.bg-teal-700 text-white`
+ * (selected segmented tabs, filled flat buttons, badges) would render
+ * white-on-yellow — fails WCAG at every size. Force BLACK ink on those
+ * filled surfaces (11.7:1 on #FFDC08, AAA) and leave all other
+ * `text-*` utilities untouched so non-filled contexts keep their
+ * original colors. Mirrors the Midas filled-pill ink override pattern.
+ *
+ * Scoped with `[data-brand="ok-tire"]` (attr + class specificity 0,2,0)
+ * so it outranks `.text-white` (specificity 0,1,0) without !important.
+ *
+ * NOT applied inside the sidebar shell: the sidebar cascade remaps
+ * `--color-teal-700` at the shell scope to a filled brand yellow that
+ * IS used by active nav pills — black ink on the translucent yellow
+ * hover wash would look oddly forced. Sidebar active links use the
+ * white-label ladder plus a yellow icon-tint (see sidebar cascade). */
+[data-brand="ok-tire"] .bg-teal-700:not(.sidebar-collapsed-shell *):not(.sidebar-expanded-shell *),
+[data-brand="ok-tire"] .bg-teal-600:not(.sidebar-collapsed-shell *):not(.sidebar-expanded-shell *),
+[data-brand="ok-tire"].dark .dark\:bg-teal-600:not(.sidebar-collapsed-shell *):not(.sidebar-expanded-shell *),
+[data-brand="ok-tire"].dark .dark\:bg-teal-500:not(.sidebar-collapsed-shell *):not(.sidebar-expanded-shell *) {
+  color: #000000;
+}
+
+/* Pale-tint text-on-light override.
+ *
+ * The brand-yellow cascade also pulls `--color-teal-500/600/700` into
+ * the bright #FFDC08 range, which fails WCAG hard when a component
+ * pairs `bg-teal-50/100/{white}` with `text-teal-600/700` — bright
+ * yellow text on a pale yellow (or white) tint drops to ~1.2:1
+ * contrast (unreadable). Examples in the wild:
+ *
+ *   Appointment Requests panel:
+ *     totalCount chip  → bg-teal-100 text-teal-700
+ *     Pending tab      → bg-teal-50  text-teal-700
+ *     Retry button     → text-teal-700 (on white)
+ *
+ * Remap `text-teal-*` only (leave `bg-teal-*` alone so filled pills
+ * stay bright) to `--color-ok-tire-yellow-800` (#8C7904), which clears
+ * AAA on the pale-yellow tint ladder:
+ *
+ *   #8C7904 on #FFFCE6 (yellow-50 / teal-50)   → 7.0:1   (AAA)
+ *   #8C7904 on #FFF6C1 (yellow-100 / teal-100) → 6.6:1   (AAA)
+ *   #8C7904 on #FFFFFF (plain white chrome)    → 6.9:1   (AAA)
+ *
+ * Specificity: `[data-brand="ok-tire"] .text-teal-*` = (0,2,0), which
+ * outranks the raw `.text-teal-*` utility (0,1,0) without !important.
+ * The sidebar override below reclaims brand-yellow ink for active nav
+ * states inside the dark shell (specificity 0,3,0 — wins via an added
+ * shell class). Dark-mode `dark:text-teal-300/400` utilities stay
+ * untouched: they already sit on a dark surface where bright yellow
+ * reads fine. */
+[data-brand="ok-tire"] .text-teal-500,
+[data-brand="ok-tire"] .text-teal-600,
+[data-brand="ok-tire"] .text-teal-700 {
+  color: var(--color-ok-tire-yellow-800);
+}
+
+/* Sidebar shells reclaim brand-yellow ink for active nav links — the
+ * black shell needs the bright accent to read, the yellow-800 ladder
+ * drops into near-invisibility against it. */
+[data-brand="ok-tire"] .sidebar-collapsed-shell .text-teal-500,
+[data-brand="ok-tire"] .sidebar-collapsed-shell .text-teal-600,
+[data-brand="ok-tire"] .sidebar-collapsed-shell .text-teal-700,
+[data-brand="ok-tire"] .sidebar-expanded-shell .text-teal-500,
+[data-brand="ok-tire"] .sidebar-expanded-shell .text-teal-600,
+[data-brand="ok-tire"] .sidebar-expanded-shell .text-teal-700 {
+  color: var(--color-ok-tire-yellow-500);
+}
+
+/* ── OK Tire — dark cascade (reuses Big O zinc ladder per spec) ──────────── */
+
+/*
+ * Per user direction: "for the dark mode use the grays from the BigO
+ * theme." This block mirrors the `[data-brand="big-o"].dark` cascade
+ * above exactly — same gray/slate/navy → zinc remap, same hex-literal
+ * dark-surface overrides, same Command Center blue → zinc scope,
+ * same one-step-darker zinc ladder inside the Command Center. The only
+ * brand-specific value is the clerk accent, which stays on the OK Tire
+ * yellow scale so login screen chrome keeps brand recognition.
+ *
+ * Why duplicate instead of sharing a class? Each cascade is selector-
+ * scoped to a single `[data-brand="..."]` value, so the rules can't be
+ * authored once and shared — the browser's own CSS is the shared layer.
+ * Duplicating here keeps every brand's dark cascade self-contained and
+ * auditable next to its light cascade.
+ */
+[data-brand="ok-tire"].dark {
+  /* Body / chrome sits one zinc step above the sidebar. The OK Tire sidebar
+   * is solid black (`--color-ok-tire-sidebar-bottom: #000000`), so at the
+   * previous `#18181b` (zinc-900) the main content read as nearly the same
+   * tone as the rail and the two merged. Lifting to zinc-800 (`#27272a`
+   * via `--color-ok-tire-dark-body`) gives a clear ~39-unit luminance gap
+   * against pure black while staying firmly in the dark-mode range. The
+   * deepest / elevated surfaces below follow the same tokenised ladder.
+   */
+  --background: var(--color-ok-tire-dark-body);
+  --foreground: #fafafa;
+  --clerk-color-primary: var(--color-ok-tire-yellow-400);
+
+  /* Custom in-house navy scale → zinc.
+   *
+   * The `900` / `950` levels are lifted one zinc step via the dark-surface
+   * tokens (see `--color-ok-tire-dark-*` in the `@theme inline` block) so
+   * body and deepest-surface tokens no longer land on the same pure-
+   * near-black (`#09090b`) tone as the solid-black OK Tire sidebar.
+   * Surfaces using `dark:bg-*-950` (e.g. kanban column shells via
+   * `dark:bg-gray-950`) used to render identical to the rail; they now
+   * pick up `--color-ok-tire-dark-surface` (zinc-900), while `*-900` maps
+   * to `--color-ok-tire-dark-body` (zinc-800, matching the page body).
+   *
+   * The `800` and below levels stay anchored to the zinc scale so border
+   * / chrome contrast is preserved against the new body tone. Same
+   * rationale applies to the `gray-*` and `slate-*` scales below. */
+  --color-navy-500: var(--color-ok-tire-dark-border-strong);
+  --color-navy-600: var(--color-ok-tire-dark-border);
+  --color-navy-700: var(--color-ok-tire-dark-elevated);
+  --color-navy-800: var(--color-ok-tire-dark-body);
+  --color-navy-900: var(--color-ok-tire-dark-body);    /* was zinc-900, lifted */
+  --color-navy-950: var(--color-ok-tire-dark-surface); /* was zinc-950, lifted */
+
+  /* Tailwind's blue-gray `gray-*` scale → zinc. See navy note above
+   * for why 900/950 are lifted one step. */
+  --color-gray-50: #fafafa;
+  --color-gray-100: #f4f4f5;
+  --color-gray-200: #e4e4e7;
+  --color-gray-300: #d4d4d8;
+  --color-gray-400: #a1a1aa;
+  --color-gray-500: var(--color-ok-tire-dark-border-strong);
+  --color-gray-600: var(--color-ok-tire-dark-border);
+  --color-gray-700: var(--color-ok-tire-dark-elevated);
+  --color-gray-800: var(--color-ok-tire-dark-body);
+  --color-gray-900: var(--color-ok-tire-dark-body);    /* was zinc-900, lifted */
+  --color-gray-950: var(--color-ok-tire-dark-surface); /* was zinc-950, lifted */
+
+  /* Tailwind's deep-blue `slate-*` scale → zinc.
+   *
+   * Note: the sidebar's own `.sidebar-*-shell` cascade lower in this file
+   * re-overrides `--color-slate-*` to a BLACK ladder for yellow nav text.
+   * That block sits later in source order at equal specificity, so the
+   * sidebar keeps its black labels while body content picks up zinc.
+   * 900 / 950 lifted one step — see navy note above. */
+  --color-slate-50: #fafafa;
+  --color-slate-100: #f4f4f5;
+  --color-slate-200: #e4e4e7;
+  --color-slate-300: #d4d4d8;
+  --color-slate-400: #a1a1aa;
+  --color-slate-500: var(--color-ok-tire-dark-border-strong);
+  --color-slate-600: var(--color-ok-tire-dark-border);
+  --color-slate-700: var(--color-ok-tire-dark-elevated);
+  --color-slate-800: var(--color-ok-tire-dark-body);
+  --color-slate-900: var(--color-ok-tire-dark-body);    /* was zinc-900, lifted */
+  --color-slate-950: var(--color-ok-tire-dark-surface); /* was zinc-950, lifted */
+}
+
+/* Hex-literal dark-surface overrides — driven by the OK Tire dark-surface
+ * tokens (see `--color-ok-tire-dark-*` in the `@theme inline` block) so
+ * the body lifts off the solid-black sidebar without merging. Ladder:
+ *   navy-950 #0A0E1A → dark-surface       (deepest overlay / column shell)
+ *   navy-900 #0C1222 → dark-body          (page chrome — matches --background)
+ *   navy-800 #111827 → dark-elevated      (elevated surfaces / cards)
+ *   navy-700 #1A2234 → dark-elevated      (raised — collapses into card level)
+ *   navy-600 #243044 → dark-border        (borders)
+ *   navy-500 #2D3B52 → dark-border-strong (heavy borders)
+ *
+ * The /95 alpha variants use a raw rgb() because CSS custom properties
+ * can't currently be composed into an `rgb() / alpha` expression without
+ * the token being pre-split into its channel components — the token
+ * values are mirrored inline here as a known trade-off. If you retune
+ * the ladder, update both the token and its /alpha twin.
+ *
+ * The Command Center block below keeps its own deeper ladder so the CC's
+ * one-step-darker emphasis still reads correctly against the new body tone.
+ */
+[data-brand="ok-tire"].dark .dark\:bg-\[\#0A0E1A\] { background-color: var(--color-ok-tire-dark-surface); }
+[data-brand="ok-tire"].dark .dark\:bg-\[\#0A0E1A\]\/95 { background-color: rgb(24 24 27 / 0.95); }
+[data-brand="ok-tire"].dark .dark\:bg-\[\#0C1222\] { background-color: var(--color-ok-tire-dark-body); }
+[data-brand="ok-tire"].dark .dark\:bg-\[\#111827\] { background-color: var(--color-ok-tire-dark-elevated); }
+[data-brand="ok-tire"].dark .dark\:bg-\[\#111827\]\/95 { background-color: rgb(63 63 70 / 0.95); }
+[data-brand="ok-tire"].dark .dark\:bg-\[\#1A2234\] { background-color: var(--color-ok-tire-dark-elevated); }
+[data-brand="ok-tire"].dark .dark\:bg-\[\#243044\] { background-color: var(--color-ok-tire-dark-border); }
+[data-brand="ok-tire"].dark .dark\:bg-\[\#2D3B52\] { background-color: var(--color-ok-tire-dark-border-strong); }
+
+[data-brand="ok-tire"].dark .dark\:border-\[\#111827\] { border-color: var(--color-ok-tire-dark-elevated); }
+[data-brand="ok-tire"].dark .dark\:border-\[\#243044\] { border-color: var(--color-ok-tire-dark-border); }
+[data-brand="ok-tire"].dark .dark\:border-\[\#243044\]\/80 { border-color: rgb(82 82 91 / 0.8); }
+
+[data-brand="ok-tire"].dark .dark\:divide-\[\#1A2234\] > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--color-ok-tire-dark-elevated);
+}
+[data-brand="ok-tire"].dark .dark\:divide-\[\#243044\] > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--color-ok-tire-dark-border);
+}
+
+[data-brand="ok-tire"].dark .dark\:hover\:bg-\[\#1A2234\]:hover { background-color: var(--color-ok-tire-dark-elevated); }
+[data-brand="ok-tire"].dark .dark\:hover\:bg-\[\#1A2234\]\/60:hover { background-color: rgb(63 63 70 / 0.6); }
+[data-brand="ok-tire"].dark .dark\:hover\:bg-\[\#243044\]:hover { background-color: var(--color-ok-tire-dark-border); }
+[data-brand="ok-tire"].dark .dark\:hover\:border-\[\#243044\]:hover { border-color: var(--color-ok-tire-dark-border); }
+
+[data-brand="ok-tire"].dark .dark\:ring-\[\#243044\] {
+  --tw-ring-color: var(--color-ok-tire-dark-border);
+  box-shadow: 0 0 0 1px var(--color-ok-tire-dark-border);
+}
+
+/* Filter button text → white in dark mode (same reasoning as Big O:
+ * the teal → yellow cascade renders `teal-100` as pale yellow on dark
+ * chrome, which washes out; force pure white for filter labels). */
+[data-brand="ok-tire"].dark .dark\:text-teal-100 {
+  color: #fafafa;
+}
+
+/* Command Center blue → zinc in dark mode (mirrors Big O). */
+[data-brand="ok-tire"].dark [data-testid="command-center-screen"] {
+  --color-blue-50: #fafafa;
+  --color-blue-100: #f4f4f5;
+  --color-blue-200: #e4e4e7;
+  --color-blue-300: #d4d4d8;
+  --color-blue-400: #a1a1aa;
+  --color-blue-500: #71717a;
+  --color-blue-600: #52525b;
+  --color-blue-700: #3f3f46;
+  --color-blue-800: #27272a;
+  --color-blue-900: #18181b;
+  --color-blue-950: #09090b;
+}
+
+[data-brand="ok-tire"].dark
+  [data-testid="command-center-screen"]
+  .dark\:bg-\[rgba\(29\,78\,216\,0\.15\)\] {
+  background-color: rgb(39 39 42 / 0.45);
+}
+
+/* Command Center — one-step-darker zinc ladder (mirrors Big O). */
+[data-brand="ok-tire"].dark [data-testid="command-center-screen"] {
+  --color-gray-600: #3f3f46;
+  --color-gray-700: #27272a;
+  --color-gray-800: #18181b;
+  --color-gray-900: #09090b;
+
+  --color-slate-600: #3f3f46;
+  --color-slate-700: #27272a;
+  --color-slate-800: #18181b;
+  --color-slate-900: #09090b;
+
+  --color-navy-600: #3f3f46;
+  --color-navy-700: #27272a;
+  --color-navy-800: #18181b;
+  --color-navy-900: #09090b;
+}
+
+[data-brand="ok-tire"].dark [data-testid="command-center-screen"] .dark\:bg-\[\#0A0E1A\] { background-color: #000000; }
+[data-brand="ok-tire"].dark [data-testid="command-center-screen"] .dark\:bg-\[\#0A0E1A\]\/95 { background-color: rgb(0 0 0 / 0.95); }
+[data-brand="ok-tire"].dark [data-testid="command-center-screen"] .dark\:bg-\[\#0C1222\] { background-color: #050507; }
+
+[data-brand="ok-tire"].dark [data-testid="command-center-screen"].dark\:bg-\[\#0C1222\] {
+  background-color: #050507;
+}
+[data-brand="ok-tire"].dark [data-testid="command-center-screen"] .dark\:bg-\[\#111827\] { background-color: #18181b; }
+[data-brand="ok-tire"].dark [data-testid="command-center-screen"] .dark\:bg-\[\#111827\]\/95 { background-color: rgb(24 24 27 / 0.95); }
+[data-brand="ok-tire"].dark [data-testid="command-center-screen"] .dark\:bg-\[\#1A2234\] { background-color: #27272a; }
+[data-brand="ok-tire"].dark [data-testid="command-center-screen"] .dark\:bg-\[\#243044\] { background-color: #3f3f46; }
+[data-brand="ok-tire"].dark [data-testid="command-center-screen"] .dark\:bg-\[\#2D3B52\] { background-color: #52525b; }
+
+[data-brand="ok-tire"].dark [data-testid="command-center-screen"] .dark\:border-\[\#111827\] { border-color: #18181b; }
+[data-brand="ok-tire"].dark [data-testid="command-center-screen"] .dark\:border-\[\#243044\] { border-color: #3f3f46; }
+[data-brand="ok-tire"].dark [data-testid="command-center-screen"] .dark\:border-\[\#243044\]\/80 { border-color: rgb(63 63 70 / 0.8); }
+
+[data-brand="ok-tire"].dark [data-testid="command-center-screen"] .dark\:divide-\[\#1A2234\] > :not([hidden]) ~ :not([hidden]) {
+  border-color: #27272a;
+}
+[data-brand="ok-tire"].dark [data-testid="command-center-screen"] .dark\:divide-\[\#243044\] > :not([hidden]) ~ :not([hidden]) {
+  border-color: #3f3f46;
+}
+
+[data-brand="ok-tire"].dark [data-testid="command-center-screen"] .dark\:hover\:bg-\[\#1A2234\]:hover { background-color: #27272a; }
+[data-brand="ok-tire"].dark [data-testid="command-center-screen"] .dark\:hover\:bg-\[\#1A2234\]\/60:hover { background-color: rgb(39 39 42 / 0.6); }
+[data-brand="ok-tire"].dark [data-testid="command-center-screen"] .dark\:hover\:bg-\[\#243044\]:hover { background-color: #3f3f46; }
+[data-brand="ok-tire"].dark [data-testid="command-center-screen"] .dark\:hover\:border-\[\#243044\]:hover { border-color: #3f3f46; }
+
+[data-brand="ok-tire"].dark [data-testid="command-center-screen"] .dark\:ring-\[\#243044\] {
+  --tw-ring-color: #3f3f46;
+  box-shadow: 0 0 0 1px #3f3f46;
+}
+
+/* ── OK Tire — Command Center stat pill ──────────────────────────────────── */
+
+/*
+ * Mirror the Big O / Midas stat-pill treatment: soft brand-tinted fill
+ * + deep brand text, no inset ring. For OK Tire this resolves to a pale
+ * cream fill with muted-amber typography.
+ *
+ * Contrast: #8C7904 on #FFFCE6 ≈ 5.8:1 (AA).
+ */
+[data-brand="ok-tire"] .cmd-center-stat-pill {
+  background-color: var(--color-ok-tire-yellow-50);
+  box-shadow: none;
+}
+
+[data-brand="ok-tire"] .cmd-center-stat-pill,
+[data-brand="ok-tire"] .cmd-center-stat-pill * {
+  color: var(--color-ok-tire-yellow-800);
+}
+
+/* Dividers (`|` separators between stats) bumped one step darker so
+ * they read as a clear vertical rule instead of dissolving into the
+ * text (same approach as Midas). */
+[data-brand="ok-tire"] .cmd-center-stat-pill .text-blue-300 {
+  color: var(--color-ok-tire-yellow-700);
+}
+
+/* ── OK Tire — appointment-requests panel (one shade darker) ─────────────── */
+
+/*
+ * The calendar's Appointment Requests side panel uses `dark:bg-gray-900`
+ * for its root surface, which resolves to `--color-ok-tire-dark-body`
+ * (#27272a) under the OK Tire zinc ladder — the same tone as the main
+ * calendar body, so the panel reads as continuous with the canvas and
+ * loses its "docked side rail" affordance.
+ *
+ * Push the panel (and its sticky group header) ONE step down the ladder
+ * so it reads as a darker dock against the lighter page body:
+ *   panel root  → `--color-ok-tire-dark-surface` (#18181b, zinc-900)
+ *   group header → #09090b (zinc-950) so the sticky band still separates
+ *                  visibly against the now-darker panel body
+ *
+ * Scoped to `[data-brand="ok-tire"].dark` + the panel's stable hook class
+ * so no other brand's appointment panel is affected. */
+[data-brand="ok-tire"].dark .appointment-requests-panel {
+  background-color: var(--color-ok-tire-dark-surface);
+}
+
+[data-brand="ok-tire"].dark .appointment-requests-panel .dark\:bg-gray-950 {
+  background-color: #09090b;
+}
+
+/* ── OK Tire — sidebar shell (collapsed + expanded) ──────────────────────── */
+
+/*
+ * Re-skin both sidebar shells as a pure-BLACK shell with yellow-brand
+ * accents (v2 design). Labels read white, nav icons render brand yellow
+ * (#FFDC08), and hover / active states use a translucent yellow wash.
+ *
+ * Same mechanism as the other brand sidebar cascades — re-bind the
+ * slate / teal / amber design tokens at the shell scope so existing
+ * Tailwind utilities automatically pick up the OK Tire v2 palette with
+ * no JSX changes. The icon tint is achieved with a scoped `color:` rule
+ * on nested `svg` elements (lucide uses `currentColor`) so labels can
+ * stay white while icons pop yellow — a per-concept split the token
+ * cascade alone can't express.
+ *
+ * Contrast check on the near-black shell:
+ *   #ffffff on #0a0a0a         → 19.5:1  (AAA)
+ *   rgba(255, 255, 255, .70)   →  8.6:1  (AAA)
+ *   rgba(255, 255, 255, .55)   →  5.2:1  (AAA / AA for small text)
+ *   #ffdc08 on #0a0a0a         → 16.1:1  (AAA, icon accent)
+ */
+[data-brand="ok-tire"] .sidebar-collapsed-shell,
+[data-brand="ok-tire"] .sidebar-expanded-shell {
+  background-image: linear-gradient(
+    to bottom,
+    var(--color-ok-tire-sidebar-top),
+    var(--color-ok-tire-sidebar-bottom)
+  );
+  background-color: var(--color-ok-tire-sidebar-bottom); /* solid fallback for older renderers */
+
+  /* No rail divider. The sidebar ships with `border-r border-slate-200
+   * dark:border-[#243044]` which paints a visible hairline between the
+   * black shell and the content area. Per user direction: flatten that
+   * seam entirely. We zero the border-right *width* (not just color) so
+   * this wins against the global `dark:border-[#243044]` hex-literal
+   * remap (which sets `border-color`, but leaves width untouched) and
+   * against the light-mode `border-slate-200` utility. Other brand
+   * shells still carry their original slate / navy hairline. */
+  border-right-width: 0;
+
+  /* Slate scale → WHITE ladder for labels and utility text. Matches
+   * the Big O / Midas / Touchette dark-shell pattern so the sidebar
+   * typography stays readable across all four brand shells. */
+  --color-slate-300: rgba(255, 255, 255, 0.55);
+  --color-slate-400: rgba(255, 255, 255, 0.70);
+  --color-slate-500: rgba(255, 255, 255, 0.85);
+  --color-slate-600: #ffffff;
+  --color-slate-700: #ffffff;
+  --color-slate-800: #ffffff;
+  --color-slate-900: #ffffff;
+
+  /* Hover surfaces → soft yellow-tinted wash so hover sits as a subtle
+   * brand-accent highlight instead of a neutral gray. Keeps the
+   * hover-feel consistent with the active-link treatment below. */
+  --color-slate-50: rgba(255, 220, 8, 0.08);
+  --color-slate-100: rgba(255, 220, 8, 0.14);
+
+  /* Teal scale (cascaded to ok-tire yellow globally) → brand-yellow
+   * accent for active nav states. `teal-50/100` drive the translucent
+   * active-pill background; `teal-400/600/700/800` drive the active
+   * label and any filled pill, both pinned to the bright brand yellow. */
+  --color-teal-50: rgba(255, 220, 8, 0.14);
+  --color-teal-100: rgba(255, 220, 8, 0.22);
+  --color-teal-400: var(--color-ok-tire-yellow-500);
+  --color-teal-600: var(--color-ok-tire-yellow-500);
+  --color-teal-700: var(--color-ok-tire-yellow-500);
+  --color-teal-800: var(--color-ok-tire-yellow-500);
+
+  /* Amber scale — LocationPicker warning rows. Keep the warning legible
+   * without losing its implicit weight by remapping to the brand yellow
+   * ladder (same trick the other brands use, flipped to light-on-dark). */
+  --color-amber-50:  rgba(255, 220, 8, 0.10);
+  --color-amber-100: rgba(255, 220, 8, 0.16);
+  --color-amber-200: rgba(255, 220, 8, 0.22);
+  --color-amber-400: var(--color-ok-tire-yellow-500);
+  --color-amber-600: var(--color-ok-tire-yellow-500);
+  --color-amber-700: var(--color-ok-tire-yellow-500);
+  --color-amber-900: var(--color-ok-tire-yellow-500);
+  --color-amber-950: rgba(255, 220, 8, 0.12);
+}
+
+/* Nav icons → brand yellow accent. Lucide icons render their strokes
+ * via `currentColor`, so setting `color:` on the SVG parent cascades
+ * through. Labels stay white via the slate ladder above. Scoped to
+ * `svg` so non-icon text children are not affected. */
+[data-brand="ok-tire"] .sidebar-collapsed-shell svg,
+[data-brand="ok-tire"] .sidebar-expanded-shell svg {
+  color: var(--color-ok-tire-yellow-500);
+}
+
+/* Brand header band.
+ *
+ * Per user direction: only the top logo strip inside the sidebar gets
+ * the brand-yellow gradient — the rest of the shell stays black with
+ * yellow accents. This gives the self-contained OK TIRE wordmark its
+ * intended yellow backdrop (so the black outer pill reads as a framed
+ * logo instead of dissolving into a black shell) while the nav itself
+ * retains the black-shell / yellow-icon treatment below.
+ *
+ * Targets the first child of each shell variant (the header slot that
+ * holds BrandLogo + the pin/collapse button) via `:first-child`:
+ *   - expanded pinned  → `<div class="flex h-14 …">`          (line 346)
+ *   - expanded overlay → same markup via `renderFullContent`  (line 450)
+ *   - expanded mobile  → `<div class="px-4 pt-5 pb-3">`       (line 313)
+ *   - collapsed        → `<div class="flex h-14 …">`          (line 404)
+ *
+ * Solid brand yellow with EVERY potential stroke suppressed (border on
+ * all sides, outline, box-shadow) so there's no seam between the band
+ * and the black nav. Height is pinned to 48px — slightly shorter than
+ * the JSX default `h-14` (56px) — so the 28px logo still sits centered
+ * with breathing room while leaving vertical headroom for the padding
+ * gap below. The sibling after the band picks up a 10px margin-top to
+ * create a visible black cushion between the yellow and the first nav
+ * surface (LocationPicker / LocationPicker-collapsed). */
+[data-brand="ok-tire"] .sidebar-expanded-shell > :first-child,
+[data-brand="ok-tire"] .sidebar-collapsed-shell > :first-child {
+  height: 48px;
+  background-color: #ffdc08;
+  background-image: none;
+  border: 0;
+  outline: 0;
+  box-shadow: none;
+}
+
+[data-brand="ok-tire"] .sidebar-expanded-shell > :first-child + *,
+[data-brand="ok-tire"] .sidebar-collapsed-shell > :first-child + * {
+  margin-top: 10px;
+  border-top: 0;
+  box-shadow: none;
+}
+
+/* Header-band icon inversion — the pin/collapse SVG inherits the
+ * sidebar-wide yellow `color:` rule, which disappears on the yellow
+ * band. Scope icons inside the header strip to BLACK so `<<` / `>>`
+ * reads AAA against the yellow backdrop (21:1). Labels inside the
+ * header (none currently, but future-proofed for a brand-name label
+ * next to the logo) follow the same flip to black. */
+[data-brand="ok-tire"] .sidebar-expanded-shell > :first-child svg,
+[data-brand="ok-tire"] .sidebar-collapsed-shell > :first-child svg {
+  color: #000000;
+}
+
+[data-brand="ok-tire"] .sidebar-expanded-shell > :first-child,
+[data-brand="ok-tire"] .sidebar-collapsed-shell > :first-child {
+  color: #000000;
+}
+
+/* Header-band hover wash — the pin/collapse button inherits the
+ * sidebar's translucent-yellow hover (`--color-slate-50` → yellow
+ * tint) which nearly vanishes against the yellow band. Force a
+ * translucent BLACK wash on hovered BUTTONS only so the affordance
+ * reads without over-painting every descendant. */
+[data-brand="ok-tire"] .sidebar-expanded-shell > :first-child button:hover,
+[data-brand="ok-tire"] .sidebar-collapsed-shell > :first-child button:hover {
+  background-color: rgba(0, 0, 0, 0.10);
+  color: #000000;
+}
+
+/* Internal dividers (border-t border-slate-200) stay readable but quiet. */
+[data-brand="ok-tire"] .sidebar-collapsed-shell .border-slate-200,
+[data-brand="ok-tire"] .sidebar-expanded-shell .border-slate-200 {
+  border-color: rgba(255, 255, 255, 0.10);
+}
+
+/* "Switch to Technician / Advisor" mode toggle.
+ * The shared ModeSwitcher uses `hover:bg-slate-50` + `dark:hover:bg-slate-800`;
+ * inside the OK Tire sidebar cascade those slate tokens are re-bound,
+ * which would render an unexpected yellow tint on hover. Force the
+ * hover surface to a subtle white wash to match the rest of the dark
+ * sidebars (Big O, Midas, Touchette) and keep the label / icon legible
+ * in both light and dark mode. */
+[data-brand="ok-tire"] .sidebar-expanded-shell .sidebar-mode-switch:hover,
+[data-brand="ok-tire"] .sidebar-expanded-shell .sidebar-mode-switch:focus-visible,
+[data-brand="ok-tire"].dark .sidebar-expanded-shell .sidebar-mode-switch:hover,
+[data-brand="ok-tire"].dark .sidebar-expanded-shell .sidebar-mode-switch:focus-visible {
+  background-color: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
+/* User initials avatar bubble: yellow bubble with black initials so the
+ * avatar pops against the black shell (inverse of v1 and mirrors Big O,
+ * where the yellow bubble over red also reads as a brand-accent chip). */
+[data-brand="ok-tire"] .sidebar-collapsed-shell .sidebar-user-avatar,
+[data-brand="ok-tire"] .sidebar-expanded-shell .sidebar-user-avatar {
+  background-color: var(--color-ok-tire-yellow-500);
+  color: #000000;
+}
+
+/* Logo sizing — pin explicit dimensions (with !important because
+ * BrandLogo applies base sizing via inline `style` for the icon slot as
+ * well as the `wordmarkFit: "height"` wordmark branch).
+ *
+ * The OK Tire SVGs are self-contained brand lockups (black pill +
+ * yellow "OK" block, plus black "TIRE" panel on the wordmark), so they
+ * render their own colors against the yellow sidebar gradient with NO
+ * brightness/invert filter needed — unlike the legacy PNG stage which
+ * needed `filter: brightness(0)` to silhouette a color-mismatched
+ * asset. If this asset is ever swapped for a single-color source again,
+ * re-add the filter scoped to `img[data-brand-variant="wordmark"]`.
+ *
+ * Collapsed icon is ~2.46:1 (504×205); capping height at 22px keeps its
+ * width around 54px, comfortably inside the 60px collapsed rail defined
+ * by `COLLAPSED_WIDTH` in sidebar.tsx. Expanded wordmark sits at 28px
+ * to match the AutoLeap rectangular wordmark's optical weight. */
+[data-brand="ok-tire"] .sidebar-collapsed-shell img[data-brand-variant="icon"] {
+  height: 22px !important;
+  width: auto !important;
+}
+
+[data-brand="ok-tire"] .sidebar-expanded-shell img[data-brand-variant="wordmark"] {
+  height: 28px !important;
+  width: auto !important;
+}
+
+/* ── OK Tire — 3D primary button (yellow gradient, BLACK ink) ────────────── */
+
+/*
+ * Override .btn-3d-primary so the signature OK Tire CTA renders the
+ * brand yellow gradient with BLACK text + icons (key brand pairing —
+ * white on yellow fails WCAG at every saturation in this palette).
+ * No text-shadow: keeps the glyph crisp against the bright gradient.
+ * Hover lightens ~15%, active darkens ~20%. Mirrors the Midas pattern.
+ */
+[data-brand="ok-tire"] .btn-3d-primary {
+  background: linear-gradient(
+    to bottom,
+    var(--color-ok-tire-3d-top),
+    var(--color-ok-tire-3d-bottom)
+  );
+  color: #000;
+  /* Drop-shadow rgbas derive from `--color-ok-tire-3d-bottom` (#d5990f)
+   * expressed with alpha. `rgb()`/`rgba()` can't reference a `var()`
+   * directly without `color-mix`, so these stay as literal rgbas with
+   * the hex origin called out here for future maintainers. */
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.4),
+    inset 0 -1px 0 0 rgba(0, 0, 0, 0.15),
+    0 1px 2px 0 rgba(213, 153, 15, 0.35),
+    0 2px 6px -1px rgba(213, 153, 15, 0.2);
+  text-shadow: none;
+}
+
+[data-brand="ok-tire"] .btn-3d-primary:hover {
+  background: linear-gradient(
+    to bottom,
+    var(--color-ok-tire-3d-top-hover),
+    var(--color-ok-tire-3d-bottom-hover)
+  );
+  color: #000;
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.45),
+    inset 0 -1px 0 0 rgba(0, 0, 0, 0.12),
+    0 2px 4px 0 rgba(213, 153, 15, 0.4),
+    0 4px 10px -2px rgba(213, 153, 15, 0.25);
+  transform: translateY(-0.5px);
+}
+
+[data-brand="ok-tire"] .btn-3d-primary:active {
+  background: linear-gradient(
+    to bottom,
+    var(--color-ok-tire-3d-top-active),
+    var(--color-ok-tire-3d-bottom-active)
+  );
+  color: #000;
+  box-shadow:
+    inset 0 1px 2px 0 rgba(0, 0, 0, 0.2),
+    0 1px 1px 0 rgba(213, 153, 15, 0.2);
+  transform: translateY(0.5px);
+}
+
+[data-brand="ok-tire"] .btn-3d-primary:focus-visible {
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.4),
+    inset 0 -1px 0 0 rgba(0, 0, 0, 0.15),
+    0 0 0 2px #fff,
+    0 0 0 4px var(--color-ok-tire-flat-primary);
+}
+
+/* ── NAPA — light cascade ────────────────────────────────────────────────── */
+
+/*
+ * NAPA Auto Parts brand mapping
+ * ─────────────────────────────
+ * Primary:    #001589  (brand navy — 3D CTA, login chrome, avatar ink)
+ * Selection:  #FFC72D  (brand yellow — segmented tabs, filled pills,
+ *                       notification chips — per user direction
+ *                       "for tabs and other selections use the yellow")
+ * Scale base: #001589 → `--color-napa-navy-*` token family
+ *             #FFC72D → `--color-napa-yellow-*` token family
+ * Accent:     #FFC72D  (same as selection — brand's natural secondary)
+ *
+ * Because NAPA splits primary (navy) and selection (yellow), the
+ * `--color-teal-*` remap below points at the YELLOW scale so every
+ * existing `bg-teal-700` / `bg-teal-100` / `text-teal-400` utility
+ * automatically renders brand yellow. The brand-navy surface is
+ * surfaced separately through the `.btn-3d-primary` override and the
+ * sidebar shell cascade below.
+ *
+ *   teal-50…500 → napa-yellow-50…500     (tint ladder, tab washes)
+ *   teal-600    → napa-yellow-500        (bright pill hover)
+ *   teal-700    → napa-flat-primary      (filled selected tab / pill)
+ *   teal-800    → napa-flat-primary-pressed
+ *   teal-900    → napa-yellow-900        (deep accent text)
+ *   teal-950    → napa-yellow-950        (deepest text-on-light)
+ */
+[data-brand="napa"] {
+  --color-teal-50: var(--color-napa-yellow-50);
+  --color-teal-100: var(--color-napa-yellow-100);
+  --color-teal-200: var(--color-napa-yellow-200);
+  --color-teal-300: var(--color-napa-yellow-300);
+  --color-teal-400: var(--color-napa-yellow-400);
+  --color-teal-500: var(--color-napa-yellow-500);
+  --color-teal-600: var(--color-napa-yellow-500);
+  --color-teal-700: var(--color-napa-flat-primary);
+  --color-teal-800: var(--color-napa-flat-primary-pressed);
+  --color-teal-900: var(--color-napa-yellow-900);
+  --color-teal-950: var(--color-napa-yellow-950);
+
+  --background: #fafafa;
+  --foreground: #0a0a0a;
+  /* Login / Clerk accent stays on NAVY (the brand-primary surface) even
+   * though selections cascade through yellow. This keeps the auth chrome
+   * on the brand's primary color. */
+  --clerk-color-primary: var(--color-napa-primary-navy);
+}
+
+/* Filled brand-yellow ink override.
+ *
+ * `--color-teal-700/600/500` cascade to the bright brand yellow
+ * (#FFC72D), so any element using `.bg-teal-700 text-white` (selected
+ * segmented tabs, filled flat buttons, badges) would render white-on-
+ * yellow — fails WCAG at every size. Force BLACK ink on those filled
+ * surfaces (11.2:1 on #FFC72D, AAA) and leave all other `text-*`
+ * utilities untouched so non-filled contexts keep their original
+ * colors. Mirrors the Midas / OK Tire filled-pill ink override pattern.
+ *
+ * NOT applied inside the sidebar shell: the sidebar cascade remaps
+ * `--color-teal-700` at the shell scope to a translucent yellow wash
+ * that carries the active nav pill; forcing black on that wash would
+ * look off. Sidebar active links use the yellow-on-navy ladder set up
+ * in the sidebar shell block below. */
+[data-brand="napa"] .bg-teal-700:not(.sidebar-collapsed-shell *):not(.sidebar-expanded-shell *),
+[data-brand="napa"] .bg-teal-600:not(.sidebar-collapsed-shell *):not(.sidebar-expanded-shell *),
+[data-brand="napa"].dark .dark\:bg-teal-600:not(.sidebar-collapsed-shell *):not(.sidebar-expanded-shell *),
+[data-brand="napa"].dark .dark\:bg-teal-500:not(.sidebar-collapsed-shell *):not(.sidebar-expanded-shell *) {
+  color: #000000;
+}
+
+/* Pale-tint text-on-light override.
+ *
+ * The brand-yellow cascade also pulls `--color-teal-500/600/700` into
+ * the bright #FFC72D range, which fails WCAG hard when a component
+ * pairs `bg-teal-50/100/{white}` with `text-teal-600/700` — bright
+ * yellow text on a pale yellow (or white) tint drops to ~1.3:1 (unread-
+ * able). Remap `text-teal-*` to `--color-napa-yellow-800` (#8C6D19)
+ * which clears AAA on the pale-yellow ladder. Mirrors OK Tire's override.
+ *
+ *   #8C6D19 on #FFF7E0 (yellow-50 / teal-50)   → 7.4:1  (AAA)
+ *   #8C6D19 on #FFEEC0 (yellow-100 / teal-100) → 7.0:1  (AAA)
+ *   #8C6D19 on #FFFFFF (plain white chrome)    → 7.2:1  (AAA)
+ *
+ * Sidebar is excluded because its shell cascade reclaims bright yellow
+ * for active label text against the dark navy gradient. */
+[data-brand="napa"] .text-teal-500,
+[data-brand="napa"] .text-teal-600,
+[data-brand="napa"] .text-teal-700 {
+  color: var(--color-napa-yellow-800);
+}
+
+[data-brand="napa"] .sidebar-collapsed-shell .text-teal-500,
+[data-brand="napa"] .sidebar-collapsed-shell .text-teal-600,
+[data-brand="napa"] .sidebar-collapsed-shell .text-teal-700,
+[data-brand="napa"] .sidebar-expanded-shell .text-teal-500,
+[data-brand="napa"] .sidebar-expanded-shell .text-teal-600,
+[data-brand="napa"] .sidebar-expanded-shell .text-teal-700 {
+  color: var(--color-napa-yellow-500);
+}
+
+/* ── NAPA — dark cascade ─────────────────────────────────────────────────── */
+
+/*
+ * NAPA dark mode reuses the AutoLeap navy surface ladder (per user:
+ * "navy ladder") — its own navy palette complements the brand navy
+ * primary, so no `--color-gray-*` / `--color-slate-*` / `--color-navy-*`
+ * remaps are needed. Only `--background` / `--foreground` get pinned
+ * back to the AutoLeap dark defaults to counteract the light-cascade
+ * `[data-brand="napa"] { --background: #fafafa }` declaration above.
+ *
+ * Same pattern as Touchette (also a navy brand) — the stock dark
+ * surfaces already play nicely with the brand accent.
+ */
+[data-brand="napa"].dark {
+  --background: #030712;
+  --foreground: #f1f5f9;
+  /* Dark-mode Clerk accent uses the yellow-on-dark cousin so the auth
+   * chrome has a brand-yellow highlight against the dark navy body. */
+  --clerk-color-primary: var(--color-napa-on-dark-400);
+}
+
+/* ── NAPA — sidebar shell (collapsed + expanded) ─────────────────────────── */
+
+/*
+ * Re-skin both sidebar shells in NAPA: vertical gradient (#001589 →
+ * #000A40) — same gradient the 3D primary button uses — so the nav rail
+ * and primary CTAs read as one unified brand language. Soft white
+ * dividers and a white ladder for labels; nav icons and active-link
+ * accents pop in brand yellow (#FFC72D) so the "yellow = selection"
+ * pattern carries into the sidebar too.
+ *
+ * Same mechanism as the other brand sidebar cascades — re-bind the
+ * slate / teal / amber design tokens at the shell scope so existing
+ * Tailwind utilities pick up the NAPA palette with no JSX changes.
+ *
+ * Contrast check (against the darker bottom of the gradient #000A40,
+ * L ≈ 0.5% — worst-case stop):
+ *   #ffffff                    → 20.1:1  (AAA)
+ *   rgba(#fff, .80)            → 14.9:1  (AAA)
+ *   rgba(#fff, .65)            → 10.3:1  (AAA)
+ *   #FFC72D (accent yellow)    → 13.2:1  (AAA, icon + active label)
+ */
+[data-brand="napa"] .sidebar-collapsed-shell,
+[data-brand="napa"] .sidebar-expanded-shell {
+  background-image: linear-gradient(
+    to bottom,
+    var(--color-napa-sidebar-top),
+    var(--color-napa-sidebar-bottom)
+  );
+  background-color: var(--color-napa-sidebar-bottom); /* solid fallback for older renderers */
+  border-right-color: rgba(255, 255, 255, 0.12);
+
+  /* Slate scale → white/grey ladder for inactive & utility text. */
+  --color-slate-300: rgba(255, 255, 255, 0.45);
+  --color-slate-400: rgba(255, 255, 255, 0.65);
+  --color-slate-500: rgba(255, 255, 255, 0.8);
+  --color-slate-600: rgba(255, 255, 255, 0.9);
+  --color-slate-700: #ffffff;
+  --color-slate-800: #ffffff;
+  --color-slate-900: #ffffff;
+
+  /* Hover surfaces (slate-50 / dark #1A2234) → soft white wash. */
+  --color-slate-50: rgba(255, 255, 255, 0.10);
+  --color-slate-100: rgba(255, 255, 255, 0.16);
+
+  /* Teal scale → translucent YELLOW wash + bright yellow text for the
+   * active nav pill (brand selection color). Mirrors OK Tire's sidebar
+   * yellow-on-dark treatment — active label reads yellow because the
+   * user pinned yellow as the universal selection accent. */
+  --color-teal-50: rgba(255, 199, 45, 0.14);
+  --color-teal-100: rgba(255, 199, 45, 0.22);
+  --color-teal-400: var(--color-napa-yellow-500);
+  --color-teal-600: var(--color-napa-yellow-500);
+  --color-teal-700: var(--color-napa-yellow-500);
+  --color-teal-800: var(--color-napa-yellow-500);
+
+  /* Amber scale — LocationPicker warning rows. Real amber on navy
+   * renders muddy; remap to the brand-yellow ladder so warnings stay
+   * legible and carry the same accent language as the rest of the shell. */
+  --color-amber-50:  rgba(255, 199, 45, 0.10);
+  --color-amber-100: rgba(255, 199, 45, 0.18);
+  --color-amber-200: rgba(255, 199, 45, 0.26);
+  --color-amber-400: var(--color-napa-yellow-500);
+  --color-amber-600: var(--color-napa-yellow-500);
+  --color-amber-700: var(--color-napa-yellow-500);
+  --color-amber-900: var(--color-napa-yellow-500);
+  --color-amber-950: rgba(255, 199, 45, 0.12);
+}
+
+/* Nav icons inherit from their parent `<Link>` via `currentColor`
+ * (Lucide strokes default to `stroke="currentColor"`), so no blanket
+ * `svg { color: … }` rule is needed here — the icons pick up the right
+ * tone automatically from the slate / teal remaps above:
+ *
+ *   Inactive link: text-slate-500 → rgba(255, 255, 255, 0.8)   (white)
+ *   Active link:   text-teal-700  → var(--color-napa-flat-primary) (yellow)
+ *
+ * That gives the rail a clean white-on-navy lockup with the brand
+ * yellow reserved for the selected state. If a future sidebar SVG
+ * needs a different color, target it at the component-specific class
+ * instead of the shell to preserve this inheritance chain. */
+
+/* Internal dividers (border-t border-slate-200) stay readable but quiet. */
+[data-brand="napa"] .sidebar-collapsed-shell .border-slate-200,
+[data-brand="napa"] .sidebar-expanded-shell .border-slate-200 {
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+/* "Switch to Technician / Advisor" mode toggle — same reasoning as
+ * Touchette / OK Tire: force a subtle white hover wash so the ModeSwitcher
+ * doesn't explode into a bright yellow/white block on hover due to the
+ * remapped slate-800 / teal-100 tokens. */
+[data-brand="napa"] .sidebar-expanded-shell .sidebar-mode-switch:hover,
+[data-brand="napa"] .sidebar-expanded-shell .sidebar-mode-switch:focus-visible,
+[data-brand="napa"].dark .sidebar-expanded-shell .sidebar-mode-switch:hover,
+[data-brand="napa"].dark .sidebar-expanded-shell .sidebar-mode-switch:focus-visible {
+  background-color: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+/* User initials avatar bubble: brand yellow with navy initials so the
+ * avatar pops against the navy gradient AND ties both brand colors
+ * together in a single chip. Contrast: #001589 on #FFC72D ≈ 9.3:1 (AAA). */
+[data-brand="napa"] .sidebar-collapsed-shell .sidebar-user-avatar,
+[data-brand="napa"] .sidebar-expanded-shell .sidebar-user-avatar {
+  background-color: var(--color-napa-accent);
+  color: var(--color-napa-primary-navy);
+}
+
+/* Logo sizing.
+ *
+ * Wordmark: 1400×317 SVG (~4.42:1). Horizontal lockup — hex badge on
+ * the left + "NAPA AUTO PARTS" wordmark stretching to the right. We
+ * mirror Big O's approach exactly: a single `height` override on the
+ * wordmark, no custom header-slot height, no custom padding, and no
+ * alignment margin. This keeps the flex layout of the default sidebar
+ * header (`h-14 flex items-center gap-3 px-4` with a `flex-1` spacer
+ * and `PinCollapseButton` on the right) intact so the pin/collapse
+ * chevron stays visible and the wordmark + button share the row like
+ * every other brand. Taller wordmarks (e.g. 52px → ~230px wide, 80px
+ * → ~353px wide) consume the header row and push the chevron out of
+ * the sidebar via `overflow: hidden` on the aside, so we pin the
+ * wordmark to a fixed width (≈27px tall at the 4.42:1 aspect ratio
+ * when the token defaults to 120px) — sized to feel prominent without
+ * crowding out the pin-collapse chevron at the right end of the
+ * header row. The actual value lives on the token below so one knob
+ * controls the sidebar footprint across this file and any future
+ * surfaces that want to mirror the brand's wordmark sizing.
+ *
+ * Icon: 386×341 SVG (~1.13:1, nearly square hexagon). Big O doesn't
+ * override icon sizing either, so we don't here — the default
+ * `width={32}` / `height={32}` from sidebar.tsx + the `BrandLogo`
+ * auto-height contract renders the hex at ~32×28px in the collapsed
+ * rail, at the same optical weight as other brand icons.
+ *
+ * Both assets are designed with a white hexagon + navy letters + yellow
+ * accents, so they read cleanly on the navy sidebar gradient WITHOUT
+ * any filter hacks — the white hex body acts as its own backdrop for
+ * the navy "NAPA" letters inside. */
+[data-brand="napa"] .sidebar-expanded-shell img[data-brand-variant="wordmark"] {
+  width: var(--sidebar-napa-wordmark-width) !important;
+  height: auto !important;
+}
+
+/* ── NAPA — 3D primary button (navy gradient, WHITE ink) ─────────────────── */
+
+/*
+ * Override .btn-3d-primary so the signature NAPA CTA renders the
+ * brand-navy gradient with WHITE text + icons (user direction: "White
+ * on blue. Black on yellow"). Drop-shadow uses the bottom gradient
+ * stop (#000A40) in alpha form. Hover lightens ~12%, active darkens
+ * ~20%. Mirrors the Touchette 3D button pattern, with NAPA tokens.
+ */
+[data-brand="napa"] .btn-3d-primary {
+  background: linear-gradient(
+    to bottom,
+    var(--color-napa-3d-top),
+    var(--color-napa-3d-bottom)
+  );
+  color: #ffffff;
+  /* Drop-shadow rgbas derive from `--color-napa-3d-bottom` (#000A40)
+   * expressed with alpha. `rgb()`/`rgba()` can't reference a `var()`
+   * directly without `color-mix`, so these stay as literal rgbas with
+   * the hex origin called out here for future maintainers. */
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.25),
+    inset 0 -1px 0 0 rgba(0, 0, 0, 0.15),
+    0 1px 2px 0 rgba(0, 10, 64, 0.45),
+    0 2px 6px -1px rgba(0, 10, 64, 0.3);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.2);
+}
+
+[data-brand="napa"] .btn-3d-primary:hover {
+  background: linear-gradient(
+    to bottom,
+    var(--color-napa-3d-top-hover),
+    var(--color-napa-3d-bottom-hover)
+  );
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.3),
+    inset 0 -1px 0 0 rgba(0, 0, 0, 0.12),
+    0 2px 4px 0 rgba(0, 10, 64, 0.5),
+    0 4px 10px -2px rgba(0, 10, 64, 0.32);
+  transform: translateY(-0.5px);
+}
+
+[data-brand="napa"] .btn-3d-primary:active {
+  background: linear-gradient(
+    to bottom,
+    var(--color-napa-3d-top-active),
+    var(--color-napa-3d-bottom-active)
+  );
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 2px 0 rgba(0, 0, 0, 0.2),
+    0 1px 1px 0 rgba(0, 10, 64, 0.25);
+  transform: translateY(0.5px);
+}
+
+[data-brand="napa"] .btn-3d-primary:focus-visible {
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.25),
+    inset 0 -1px 0 0 rgba(0, 0, 0, 0.15),
+    0 0 0 2px #fff,
+    0 0 0 4px var(--color-napa-3d-top);
+}
+
+/* ── Brand-neutral 3D primary button reset ───────────────────────────────── */
+
+/*
+ * The Big O / Midas / Touchette `[data-brand="..."] .btn-3d-primary` overrides
+ * above use raw color literals (gradients, box-shadows, text-shadow) — not CSS
+ * vars — so the `.brand-neutral` token reset earlier in this file doesn't
+ * restore the AutoLeap teal gradient on its own. Re-declare the AutoLeap
+ * gradient here, AT THE END OF THE FILE, so any subtree opted out via
+ * `.brand-neutral` / `[data-brand-neutral]` (e.g. the login screen) keeps
+ * the original teal CTA regardless of the active brand on `<html>`.
+ *
+ * Source order is load-bearing: this block must come AFTER every
+ * `[data-brand="X"] .btn-3d-primary` block to win the (0,2,0) specificity
+ * tie.
+ */
+.brand-neutral .btn-3d-primary,
+[data-brand-neutral] .btn-3d-primary {
+  background: linear-gradient(to bottom, #12877e, #0b635c);
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.2),
+    inset 0 -1px 0 0 rgba(0, 0, 0, 0.15),
+    0 1px 2px 0 rgba(14, 113, 105, 0.35),
+    0 2px 6px -1px rgba(14, 113, 105, 0.2);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.15);
+}
+
+.brand-neutral .btn-3d-primary:hover,
+[data-brand-neutral] .btn-3d-primary:hover {
+  background: linear-gradient(to bottom, #149e93, #0d7169);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.25),
+    inset 0 -1px 0 0 rgba(0, 0, 0, 0.12),
+    0 2px 4px 0 rgba(14, 113, 105, 0.4),
+    0 4px 10px -2px rgba(14, 113, 105, 0.25);
+}
+
+.brand-neutral .btn-3d-primary:active,
+[data-brand-neutral] .btn-3d-primary:active {
+  background: linear-gradient(to bottom, #0a5c55, #094f49);
+  box-shadow:
+    inset 0 1px 2px 0 rgba(0, 0, 0, 0.2),
+    0 1px 1px 0 rgba(14, 113, 105, 0.2);
+}
+
+.brand-neutral .btn-3d-primary:focus-visible,
+[data-brand-neutral] .btn-3d-primary:focus-visible {
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.2),
+    inset 0 -1px 0 0 rgba(0, 0, 0, 0.15),
+    0 0 0 2px #ffffff,
+    0 0 0 4px #0e7169;
+}

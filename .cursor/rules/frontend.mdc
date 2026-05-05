@@ -1,0 +1,821 @@
+---
+description: Define how the frontend is built and maintained
+alwaysApply: true
+---
+
+# AutoLeap Frontend — Cursor Rules
+# Last updated: 2026-04-22
+#
+# This is a greenfield rewrite of the AutoLeap SPA into a modern Next.js application.
+# The previous codebase became unmaintainable spaghetti. This rewrite exists so that
+# does NOT happen again. Every rule below serves one goal: a codebase that a brand-new
+# team can open for the first time and immediately understand, navigate, and extend.
+#
+# Cursor: treat every rule as mandatory unless the developer explicitly overrides it
+# in the prompt. When in doubt, choose the boring, obvious, readable option over the
+# clever one.
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 1. PROJECT STRUCTURE
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+#
+# We use the Next.js App Router with a feature-sliced architecture.
+# The directory tree below is canonical. Do not invent new top-level directories
+# without explicit developer approval.
+#
+# .storybook/                   # Storybook configuration (outside src/)
+# ├── main.ts                   # Framework, addons, story globs, Vite alias
+# ├── preview.ts                # Global parameters, theme decorator, globals.css
+# └── decorators.tsx            # Shared decorators (ButtonStyle, NextIntl, etc.)
+#
+# src/
+# ├── app/                     # Next.js App Router — routes & layouts ONLY
+# │   ├── (auth)/              # Route group: unauthenticated pages
+# │   ├── (dashboard)/         # Route group: authenticated pages
+# │   ├── api/                 # Route Handlers (BFF endpoints)
+# │   ├── layout.tsx           # Root layout
+# │   ├── not-found.tsx
+# │   └── error.tsx            # Global error boundary
+# │
+# ├── features/                # Feature modules — the heart of the app
+# │   ├── appointments/
+# │   │   ├── components/      # Components scoped to this feature
+# │   │   ├── hooks/           # Hooks scoped to this feature
+# │   │   ├── lib/             # Pure logic, helpers, transformers
+# │   │   ├── types.ts         # Feature-specific types
+# │   │   └── index.ts         # Public API barrel — only export what others need
+# │   ├── customers/
+# │   ├── estimates/
+# │   ├── invoices/
+# │   ├── vehicles/
+# │   └── ...
+# │
+# ├── shared/                  # Truly shared, cross-cutting code
+# │   ├── components/          # Design-system primitives & shared UI
+# │   │   ├── ui/              # Lowest-level primitives (Button, Input, Dialog…)
+# │   │   └── layout/          # Shell, Sidebar, TopBar, PageHeader…
+# │   ├── hooks/               # Shared custom hooks
+# │   ├── lib/                 # Utilities, constants, formatters, validators
+# │   ├── types/               # Global/shared TypeScript types & enums
+# │   └── providers/           # React context providers (auth, theme, toast…)
+# │
+# ├── services/                # External communication layer
+# │   ├── api/                 # API client, types, endpoints (BFF-authenticated fetch)
+# │   ├── auth/                # Server-only: token/session for BFF routes (not client-imported)
+# │   └── queries/             # TanStack Query query/mutation factories
+# │
+# Global CSS (e.g. app/globals.css) uses Tailwind v4 @theme — no separate src/styles/ dir required.
+#
+# RULES:
+# - app/ files are THIN. A page.tsx imports from features/ and composes; it does
+#   not contain business logic, data fetching hooks, or complex JSX.
+# - features/ are ISOLATED. Feature A never imports directly from Feature B's
+#   internal files. If two features need to share, the shared code moves to shared/
+#   or the feature exposes it through its barrel index.ts.
+# - Every feature directory has an index.ts barrel file that explicitly lists its
+#   public exports. Internal implementation files are NOT re-exported.
+# - Never use default exports except for Next.js pages/layouts (where required).
+#   Use named exports everywhere else.
+#
+# ENTITY MANAGEMENT FLY-OUTS (create / edit panels):
+# - Use `shared/components/layout/entity-management-flyout.tsx` for full-viewport-height
+#   panels anchored to the right (~⅔ width from `md`), not centered modals.
+# - Any long-form create/edit dialog or slideover (including centered modal variants) must use
+#   a fixed viewport-relative panel height (`h-[90vh]` or `h-dvh`) rather than `max-h-*` only.
+#   This prevents panel height jitter while users type or sections expand/collapse.
+# - Children: column layout with `flex-1 min-h-0 overflow-y-auto` for the form body and a
+#   `shrink-0` footer with explicit actions (typically Close + primary Save) unless the
+#   product spec calls for debounced autosave.
+# - `shared/hooks/use-debounced-autosave.ts` is optional—only for flows that intentionally
+#   persist on idle; default entity edits use Save.
+#
+# REPAIR ORDER INTAKE WORKSPACE:
+# - Treat the repair-order intake surface as a three-part workspace:
+#   context/selection controls, the paper canvas, and the suggestion rail.
+# - `create-repair-order-paper*.tsx` owns the document-style canvas and concern cards;
+#   discovery/suggestion UI belongs in the rail, not inside the paper body.
+# - New staged services, parts, tires, labor, and part-lookups must flow through the
+#   concern-draft + DnD helpers in `src/features/repair-orders/lib/` rather than new
+#   ad-hoc local state shapes.
+# - Any new repair-order intake copy must be added to both `messages/en.json` and
+#   `messages/fr.json` in the same change.
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 2. COMPONENT ARCHITECTURE
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# 2a. FILE SIZE LIMITS
+# - A component file should not exceed ~200 lines. If it does, decompose it.
+# - A hook file should not exceed ~100 lines.
+# - A utility file should not exceed ~80 lines.
+# - These are guidelines, not hard walls — but if you exceed them, leave a
+#   brief comment explaining why the file cannot be reasonably split further.
+
+# 2b. COMPONENT PATTERN
+# Every component follows this exact structure, in this order:
+#
+#   1. Imports (external → internal, alphabetical within each group)
+#   2. Schema (Zod schema + inferred type, if this is a form component)
+#   3. Type/interface definitions (Props type first)
+#   4. Component declaration (named export, arrow function)
+#   5. Internal helpers (small functions used only inside this file)
+#
+# Example (non-form component):
+#
+#   // ── Imports ──────────────────────────────────────────
+#   import { useState } from "react";
+#
+#   import { Button } from "@/shared/components/ui/button";
+#   import { formatCurrency } from "@/shared/lib/formatters";
+#
+#   import { useEstimateLineItems } from "../hooks/use-estimate-line-items";
+#   import type { EstimateLineItem } from "../types";
+#
+#   // ── Types ────────────────────────────────────────────
+#   interface LineItemTableProps {
+#     estimateId: string;
+#     isEditable?: boolean;
+#   }
+#
+#   // ── Component ────────────────────────────────────────
+#   export const LineItemTable = ({ estimateId, isEditable = false }: LineItemTableProps) => {
+#     ...
+#   };
+#
+# Example (form component — schema sits between imports and types):
+#
+#   // ── Imports ──────────────────────────────────────────
+#   import { useForm, Controller } from "react-hook-form";
+#   import { zodResolver } from "@hookform/resolvers/zod";
+#   import { z } from "zod";
+#   import { useMutation } from "@tanstack/react-query";
+#   import { toast } from "sonner";
+#
+#   import { postFoo } from "@/services/api/endpoints/foo";
+#   import { Input } from "@/shared/components/ui/input";
+#
+#   // ── Schema ──────────────────────────────────────────
+#   const fooSchema = z.object({ ... });
+#   type FooFormValues = z.infer<typeof fooSchema>;
+#
+#   // ── Types ────────────────────────────────────────────
+#   interface FooFormProps { ... }
+#
+#   // ── Component ────────────────────────────────────────
+#   export const FooForm = ({ ... }: FooFormProps) => { ... };
+
+# 2c. SERVER vs CLIENT COMPONENTS
+# - Default to Server Components. Only add "use client" when the component
+#   genuinely needs browser APIs, event handlers, or React state/effects.
+# - Never put "use client" on a parent just because one child needs it.
+#   Extract the interactive piece into its own client component and keep the
+#   parent as a server component.
+# - Document WHY a component is a client component with a brief comment:
+#   "use client"; // Client: uses useState for accordion open/close
+
+# 2d. COMPOSITION OVER CONFIGURATION
+# - Prefer composing small components over building mega-components with
+#   dozens of props and internal branching.
+# - If a component accepts more than 6-7 props, it is probably doing too much.
+#   Decompose or use the compound component pattern.
+# - Never use boolean prop ladders like:
+#     <Card isCompact isHighlighted hasBorder showActions />
+#   Instead, use variant props or composition.
+
+# 2e. SHARED UI PRIMITIVES (shared/components/ui/)
+# Form-capable primitives (Input, Select, Textarea, Checkbox, etc.) must:
+# - Use `forwardRef` and set `displayName`. React Hook Form's Controller
+#   attaches refs to control the underlying element — primitives that skip
+#   forwardRef silently break form integration.
+# - Be self-contained field components. They accept `label`, `errorMessage`,
+#   `hint`, `leftIcon`, `rightIcon` props and render the full
+#   label → input → helper/error stack internally. Consumers never manually
+#   compose <label> + <input> + <span> triples — the primitive owns that layout.
+# - Use `useId()` to auto-generate stable id/htmlFor linkages. Accept an
+#   optional external `id` prop to override.
+#
+# Typography:
+# - Use the shared `Typography` component (shared/components/ui/typography.tsx)
+#   for all text rendering. It maps `variant` to the design-token text styles
+#   in shared/lib/design-tokens.ts and supports semantic `color` props.
+# - Do not hand-roll text classes like `text-lg font-semibold text-gray-900`
+#   in feature code. Import Typography or the `textStyle` map instead.
+#
+# Reference implementations:
+# - Input: src/shared/components/ui/input.tsx (forwardRef + label/error/icon)
+# - Typography: src/shared/components/ui/typography.tsx (variant + color)
+# - Design tokens: src/shared/lib/design-tokens.ts (textStyle map)
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 3. TYPESCRIPT STANDARDS
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# - Strict mode is ON. No `any`. No exceptions. If you genuinely cannot type
+#   something, use `unknown` and narrow with a type guard.
+# - Prefer `interface` for object shapes (they produce better error messages and
+#   are extendable). Use `type` for unions, intersections, and mapped types.
+# - All API response shapes live in services/api/ or the feature's types.ts.
+#   They must match the backend contract exactly. Use a separate "view model"
+#   type if the UI needs a transformed shape.
+# - Discriminated unions over optional fields when representing state:
+#     // BAD
+#     interface QueryState { data?: T; error?: Error; isLoading: boolean }
+#     // GOOD
+#     type QueryState =
+#       | { status: "idle" }
+#       | { status: "loading" }
+#       | { status: "error"; error: Error }
+#       | { status: "success"; data: T };
+# - Avoid enums. Use `as const` objects with derived union types:
+#     export const AppointmentStatus = {
+#       SCHEDULED: "SCHEDULED",
+#       IN_PROGRESS: "IN_PROGRESS",
+#       COMPLETED: "COMPLETED",
+#     } as const;
+#     export type AppointmentStatus = (typeof AppointmentStatus)[keyof typeof AppointmentStatus];
+# - Generic type parameters must have descriptive names when > 1:
+#   <TData, TError> not <T, U>.
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 4. STATE MANAGEMENT
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# STATE HIERARCHY (use the simplest option that works):
+#
+# 1. Derived / computed values — no state needed at all; just calculate it.
+# 2. Local component state — useState / useReducer for UI-only state.
+# 3. URL state — useSearchParams for filters, tabs, pagination. This makes
+#    state shareable and bookmarkable. Prefer this for anything the user
+#    might want to link to.
+# 4. Server state — TanStack Query (React Query). ALL server data flows
+#    through TanStack Query. Never store API data in useState/useReducer/Zustand.
+# 5. Global client state — Zustand, only when truly needed (e.g., a sidebar
+#    open/close state shared across unrelated component trees). Each Zustand
+#    store must be tiny and single-purpose. No God stores.
+#
+# RULES:
+# - Never duplicate server state into client state. TanStack Query is the
+#   single source of truth for anything from the API.
+# - Co-locate state as close to where it is used as possible.
+# - Context is acceptable for dependency-injection style patterns (auth,
+#   theme, toast) but NOT for high-frequency updating state.
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 5. DATA FETCHING & API LAYER
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# 5a. API CLIENT & ENDPOINT FUNCTIONS
+# - A single typed fetch wrapper lives in services/api/client.ts.
+# - All auth token attachment, base URL config, error interceptors, and
+#   response transformers live in this ONE place.
+# - Individual endpoint functions live in services/api/endpoints/ grouped
+#   by domain (appointments.ts, customers.ts, etc.).
+# - Endpoint functions are thin: they call the client, accept typed params,
+#   and return typed responses. No business logic.
+# - Endpoint functions must throw Error on failure, not return error shapes.
+#   This lets useMutation / useQuery surface errors through their error
+#   state naturally. Pattern:
+#
+#   export async function postFoo(body: FooRequest): Promise<FooResponse> {
+#     const res = await fetch("/api/...", { method: "POST", ... });
+#     const data = (await res.json()) as FooResponse;
+#     if (!res.ok || !data.ok) {
+#       throw new Error(data.error ?? `Request failed (${res.status})`);
+#     }
+#     return data;
+#   }
+
+# 5b. TANSTACK QUERY FACTORIES
+# - Query keys and query/mutation options are defined using query key factories
+#   in services/queries/ (one file per domain).
+# - Use the factory pattern for query keys to ensure consistency:
+#
+#   export const appointmentKeys = {
+#     all:       ["appointments"] as const,
+#     lists:     () => [...appointmentKeys.all, "list"] as const,
+#     list:      (filters: AppointmentFilters) => [...appointmentKeys.lists(), filters] as const,
+#     details:   () => [...appointmentKeys.all, "detail"] as const,
+#     detail:    (id: string) => [...appointmentKeys.details(), id] as const,
+#   };
+#
+# - Feature hooks (e.g., useAppointments) wrap these query options and live
+#   in the feature's hooks/ directory. Pages never call useQuery directly —
+#   they always go through a feature hook.
+
+# 5c. LOADING & ERROR STATES
+# - Every data-dependent UI must handle loading, error, and empty states
+#   explicitly. No conditional rendering that silently shows nothing.
+# - Use Suspense boundaries + error boundaries at the route/section level.
+# - Skeleton loaders are preferred over spinners for layout-stable loading.
+
+# 5d. MUTATIONS
+# - All write/submit operations use `useMutation` from TanStack Query.
+#   Never manage submission loading/error/success with useState.
+# - Mutation `onSuccess` / `onError` callbacks handle side effects: toast
+#   notifications, navigation, analytics events, cache invalidation.
+# - Analytics events must use `@/shared/lib/analytics` (`track`, `FeatureKey`,
+#   `useTrackFeatureView`) on the client. In route handlers / server code,
+#   import `trackServerEvent` directly from `@/shared/lib/analytics/track-server`
+#   — NEVER from the barrel, and never re-export it from the barrel. The
+#   server tracker pulls in `posthog-node` (uses `node:async_hooks` /
+#   `node:fs`) and will poison the client bundle if leaked through a shared
+#   re-export. Never call `posthog.capture` directly in feature code.
+# - Use toast.success() / toast.error() from Sonner for transient mutation
+#   feedback. Reserve inline error display for field-level validation only.
+# - The mutationFn references a typed endpoint from services/api/endpoints/.
+#   It never contains an inline fetch.
+# - Pattern:
+#
+#   const saveMutation = useMutation({
+#     mutationFn: postFoo,
+#     onSuccess: () => { toast.success(t("saved")); },
+#     onError: (error) => { toast.error(error.message); },
+#   });
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 6. NAMING CONVENTIONS
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# FILES & DIRECTORIES
+# - All file names: kebab-case (appointment-card.tsx, use-appointment.ts)
+# - Component files: kebab-case matching the component name
+#     AppointmentCard → appointment-card.tsx
+# - Hook files: prefixed with "use-" (use-appointments.ts)
+# - Type files: types.ts (per feature) or descriptive-name.types.ts
+# - Test files: co-located, same name with .test.ts(x) suffix
+#     appointment-card.tsx → appointment-card.test.tsx
+# - No index.tsx for components. Only use index.ts as barrel files in
+#   feature roots and shared/ subdirectories.
+
+# CODE IDENTIFIERS
+# - Components: PascalCase (AppointmentCard)
+# - Hooks: camelCase prefixed with "use" (useAppointments)
+# - Utilities/helpers: camelCase (formatPhoneNumber)
+# - Constants: UPPER_SNAKE_CASE (MAX_RETRY_COUNT)
+# - Types/Interfaces: PascalCase (AppointmentFormValues)
+# - Props interfaces: ComponentName + "Props" (AppointmentCardProps)
+# - Boolean variables/props: prefixed with is/has/should/can
+#     (isOpen, hasError, shouldAutoFocus, canEdit)
+# - Event handler props: prefixed with "on" (onSubmit, onChange, onDismiss)
+# - Event handler implementations: prefixed with "handle" (handleSubmit)
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 7. STYLING
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# - Tailwind CSS is the primary styling approach.
+# - Use the cn() utility (clsx + tailwind-merge) for conditional classes.
+#   NOTE: shared/lib/cn.ts is currently a simple filter+join, not clsx +
+#   tailwind-merge. This is a known gap — upgrade it when adding the deps.
+# - Extract repeated Tailwind patterns into shared UI components — not into
+#   @apply utility classes. Components are the abstraction layer.
+# - Design tokens are defined in the Tailwind theme — e.g. @theme inline in
+#   globals.css (Tailwind v4) or tailwind.config (older setups). Reference
+#   them via Tailwind classes. No hardcoded hex or pixel values in component code.
+# - Colors specifically are a coordinated multi-file system (CSS tokens +
+#   TS mirror + MDX docs + Storybook toolbar). See section 19 (COLOR SYSTEM
+#   & BRAND TOKENS) for the exact checklist — every add/rename/remove must
+#   update ALL touchpoints in the same change or the system drifts.
+# - Responsive design: mobile-first. Base styles are mobile; use sm:, md:,
+#   lg: prefixes to scale up.
+# - No inline style={{}} objects unless truly dynamic (e.g., CSS custom
+#   properties set from JS calculations). If you must, leave a comment why.
+# - Dark mode: use Tailwind dark: variant. Every custom color must have a
+#   dark mode counterpart defined in the theme.
+# - Slate only, never gray: use the Tailwind slate-* scale for all neutral
+#   colors. For dark mode surfaces, use the navy hex tokens from the design
+#   system (dark:bg-[#0C1222], dark:border-[#243044], dark:bg-[#111827],
+#   dark:bg-[#2D3B52]). Never use gray-*, zinc-*, stone-*, or neutral-*.
+# - Lucide icons: always pass strokeWidth={1.5} and default to h-4 w-4
+#   (16px) sizing in buttons and inputs. Never use the default strokeWidth
+#   of 2 — it is too heavy for AutoLeap's visual language.
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 8. ERROR HANDLING
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# - Use React error boundaries at route and section levels. The global
+#   error.tsx in app/ is the last resort, not the only resort.
+# - API errors are caught and typed in the API client layer. They surface
+#   through TanStack Query's error states.
+# - Form validation errors come from the form library (React Hook Form +
+#   Zod). Schema-level validation is the default; field-level only when
+#   needed for async validation.
+# - User-facing error messages are human-readable and actionable. Never
+#   show raw API error payloads, stack traces, or technical identifiers.
+# - Toast notifications for transient successes/failures. Inline error
+#   messages for form/field-level issues. Full error states (with retry)
+#   for section/page-level failures.
+# - All thrown errors must be proper Error instances (or subclasses), never
+#   thrown strings or plain objects.
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 9. FORMS
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# - React Hook Form + Zod for all forms.
+# - Every form has a Zod schema that is the single source of truth for both
+#   validation AND the TypeScript type of the form values:
+#     const appointmentSchema = z.object({ ... });
+#     type AppointmentFormValues = z.infer<typeof appointmentSchema>;
+# - Schema placement: small schemas (~10 fields or fewer) live at the top of
+#   the component file, between imports and the Props interface. Larger or
+#   reused schemas go in the feature's lib/ directory.
+# - Form components are decomposed: FormRoot (setup + provider), FormFields
+#   (the field layout), FormActions (submit/cancel buttons).
+# - Controlled components via React Hook Form's Controller; avoid
+#   uncontrolled patterns with register() for non-trivial inputs.
+# - The form submit button must be `type="submit"` inside a
+#   <form onSubmit={handleSubmit(onSubmit)}>. Never use type="button" +
+#   onClick for form submission — this bypasses HTML form semantics and
+#   breaks Enter-to-submit.
+# - Wire form submission through useMutation (see 5d), not a raw async
+#   handler. The onSubmit callback calls mutation.mutate(values). Use
+#   mutation.isPending for the button's loading prop.
+# - Submission handlers must be async-safe: disable the submit button,
+#   show a loading indicator, and handle both success and error paths.
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 10. TESTING
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# - Tests are co-located with the code they test (same directory).
+# - Component tests: React Testing Library. Test behavior, not implementation.
+#   Query by role/label, never by test-id unless absolutely necessary.
+# - Hook tests: @testing-library/react renderHook.
+# - Utility tests: plain Vitest.
+# - Name test cases with "should" language describing the user-visible
+#   behavior: it("should show an error when the email is invalid")
+# - No snapshot tests except for shared UI primitives where pixel regression
+#   matters.
+# - Mock at the network boundary (MSW for API calls), not at the module
+#   level. Avoid mocking internal modules — this couples tests to
+#   implementation.
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 11. PERFORMANCE
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# - React.memo only when profiling shows a measurable problem. Do not
+#   pre-optimize every component.
+# - useMemo / useCallback: same rule. Use them when there is a proven
+#   expensive computation or a stable-reference requirement (e.g., a
+#   dependency for another hook). Do not scatter them everywhere "just in
+#   case."
+# - Images: use next/image. Always provide width/height or fill. Use
+#   WebP/AVIF formats via the Next.js image optimization pipeline.
+# - Code splitting: Next.js handles route-level splitting automatically.
+#   Use dynamic(() => import(...)) for heavy components only loaded on
+#   interaction (e.g., rich text editors, chart libraries).
+# - Lists > 50 items: use virtualization (e.g., @tanstack/react-virtual).
+# - Avoid layout thrashing: never read DOM metrics and write styles in the
+#   same synchronous block.
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 12. ACCESSIBILITY
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# - Semantic HTML first. A <button> is a button, a <nav> is a nav, a <table>
+#   is a table. Div soup is unacceptable.
+# - Every interactive element must be keyboard accessible.
+# - Every form input must have a visible label or an aria-label.
+# - Color is never the sole indicator of state (e.g., don't only use red
+#   for errors — also use an icon and/or text).
+# - Any rendered VIN or vehicle plate value must include a hover-revealed
+#   copy-to-clipboard affordance (use `shared/components/ui/hover-copy-value.tsx`
+#   unless a stronger existing pattern applies).
+# - Use Radix UI (or equivalent headless library) for complex widgets
+#   (dialogs, dropdowns, tooltips, etc.). Do not hand-roll ARIA patterns.
+# - Focus management: modals trap focus, closing returns focus to trigger,
+#   route changes move focus to the new page heading.
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 13. GIT & CODE QUALITY
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# - Commit messages: Conventional Commits (feat:, fix:, refactor:, chore:…)
+# - One logical change per commit. Never mix a feature, a refactor, and a
+#   style fix in a single commit.
+# - ESLint + Prettier run on save / pre-commit. No warnings allowed in CI.
+# - Strict TypeScript: noUncheckedIndexedAccess and all strict-family flags ON.
+#   Do not enable exactOptionalPropertyTypes — it fights common React optional-prop patterns.
+# - No commented-out code in the repository. Delete it; git has history.
+# - No TODO/FIXME without a linked ticket number: // TODO(AL-1234): ...
+# - No console.log in committed code. Use a structured logger utility that
+#   can be silenced in production.
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 14. COMMENTS & DOCUMENTATION
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# - Code should be self-documenting through clear naming and small functions.
+# - Comments explain WHY, not WHAT. If you feel the need to explain what a
+#   block does, extract it into a well-named function instead.
+# - Every feature's index.ts barrel should have a brief JSDoc module comment
+#   explaining the feature's purpose and its public API.
+# - Complex business logic or non-obvious transformations get a brief comment
+#   explaining the domain reason, not the code mechanics.
+# - Shared utility functions get JSDoc with @param and @returns.
+# - React components do NOT need JSDoc (the Props interface is the docs),
+#   but a one-line summary comment is welcome for complex components.
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 15. IMPORTS & DEPENDENCIES
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# - Path alias: @/* maps to src/* (e.g. @/features/calendar, @/shared/components/layout).
+# - Always use path aliases. Never use relative paths that go up more than
+#   one level (no ../../..).
+# - Import order (enforced by ESLint):
+#     1. React / Next.js
+#     2. Third-party libraries
+#     3. @/shared/*
+#     4. @/services/*
+#     5. @/features/*
+#     6. Relative imports (./sibling)
+#     7. Style imports
+#   Blank line between each group.
+# - type-only imports: use `import type { X }` whenever importing only types.
+#   This ensures they are stripped at compile time and avoids circular
+#   dependency issues.
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 16. PATTERNS TO AVOID (THE "NEVER DO THIS" LIST)
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# - NEVER put business logic inside a page.tsx or layout.tsx.
+# - NEVER create a "utils.ts" or "helpers.ts" grab-bag file. Name files by
+#   what they do: formatters.ts, validators.ts, date-utils.ts.
+# - NEVER use `any`. Not even in tests.
+# - NEVER use `as` type assertions unless narrowing from `unknown` after a
+#   runtime check. Prefer type guards.
+# - NEVER mutate props or state directly.
+# - NEVER use useEffect for logic that should be an event handler or derived
+#   state. useEffect is for synchronization with external systems ONLY.
+# - NEVER fetch data inside useEffect. Use TanStack Query or Next.js
+#   server-side data fetching.
+# - NEVER create a God component that renders the entire page in one file.
+#   Decompose early and often.
+# - NEVER pass more than 2 levels of props ("prop drilling"). Introduce a
+#   context, a compound component pattern, or restructure the tree.
+# - NEVER use string literals for anything that appears in more than one
+#   place. Extract to a constant or enum-like object.
+# - NEVER duplicate an API response type by hand-typing it. Generate or
+#   derive it from the schema/contract.
+# - NEVER leave an empty catch block. At minimum, log the error.
+# - NEVER import from a feature's internal files outside that feature.
+#   Always go through the feature's barrel index.ts.
+# - NEVER use useState for form field values when React Hook Form is
+#   available. All forms use useForm + Controller.
+# - NEVER manage mutation loading/error state with useState. Use
+#   useMutation and its isPending / isError / error states.
+# - NEVER use useEffect(() => setSomeFlag(true), []) as a client-ready
+#   check. If you need to detect client-side rendering, use a proper
+#   hydration-safe pattern or restructure the component tree.
+# - NEVER render inline <label> + <input> + error <span> triples manually.
+#   Use the shared Input component (or equivalent primitive) which owns
+#   that layout internally.
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 17. WHEN GENERATING CODE
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# Cursor: when asked to implement a feature or fix, follow this checklist:
+#
+# □ Identify which feature module it belongs to. Create one if needed.
+# □ Check if similar patterns already exist in the codebase. Match them.
+# □ Write the types first.
+# □ Write the hook/service layer.
+# □ Write the component(s), starting from the smallest leaf.
+# □ Handle loading, error, and empty states in every data-dependent view.
+# □ Add aria labels and keyboard interactions.
+# □ Keep files under the line-count limits.
+# □ Use named exports. Update the feature barrel if adding a public export.
+# □ Do NOT import from another feature's internals.
+# □ Use shared UI primitives (Input, Typography, Button) — do not hand-roll
+#   field layouts or text styles.
+# □ Wire all mutations through useMutation + typed endpoint — no inline
+#   fetch in components.
+# □ Double-check: zero `any`, zero `as` without a type guard, zero useEffect
+#   for data fetching, zero console.log.
+#
+# If you are unsure how something should be architected, ASK the developer
+# rather than guessing. A question is always better than tech debt.
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 18. STORYBOOK
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# Storybook is the design-system workbench. Every shared UI primitive in
+# shared/components/ui/ should have a co-located .stories.tsx file.
+#
+# SETUP:
+# - Framework: @storybook/nextjs-vite (Vite-backed Next.js integration)
+# - Addons: docs, a11y, themes (light/dark toggle), vitest, chromatic
+# - The @/ path alias is configured in .storybook/main.ts via viteFinal.
+# - Global CSS (globals.css) is imported in .storybook/preview.ts so
+#   Tailwind tokens and custom properties work in all stories.
+#
+# STORY FILE CONVENTIONS:
+# - Co-locate stories next to the component: button.tsx → button.stories.tsx
+# - Title follows the pattern: "UI/Buttons/Button", "UI/Inputs/Input", etc.
+# - Use `satisfies Meta<typeof Component>` for type-safe meta.
+# - export default is required for the meta object (Storybook convention).
+# - Provide `args` in meta for all required props so every story renders.
+# - Use named exports for individual stories (AllVariants, Loading, etc.).
+#
+# DECORATORS:
+# - Shared decorators live in .storybook/decorators.tsx:
+#   - withButtonStyle — wraps stories in ButtonStyleProvider
+#   - withNextIntl — wraps stories in NextIntlClientProvider (empty messages)
+# - The theme decorator (light/dark class toggle) is applied globally in
+#   preview.ts via @storybook/addon-themes.
+# - Per-story decorators for flat/3D button style can use ButtonStyleContext
+#   directly with a makeStyleDecorator pattern.
+#
+# VITEST INTEGRATION:
+# - vitest.config.ts defines two projects: `unit` (jsdom) and `storybook`
+#   (real Chromium via @vitest/browser + Playwright).
+# - `npm run test:unit` runs only the `unit` project — no browser needed.
+# - `npm run test:storybook` runs only the `storybook` project — requires
+#   Playwright browsers (`npx playwright install --with-deps chromium`).
+# - `npm run test` runs both projects (local dev with Playwright installed).
+# - CI must run these as separate jobs. Never run `vitest run` without
+#   `--project unit` in CI unless Playwright browsers are installed.
+#
+# RULES:
+# - Stories are for demonstrating visual states, not testing logic. Keep
+#   them focused on rendering the component in various prop combinations.
+# - Do NOT import from .storybook/ inside src/ — the dependency is one-way.
+# - Stories may use inline render functions liberally — the 200-line
+#   component guideline does not apply to story files.
+# - When creating a new shared UI component, add stories covering:
+#   at minimum a Playground (interactive args), all variants, all sizes,
+#   disabled/loading states, and any composition patterns.
+# - Run `npm run storybook` (port 6006) to develop stories locally.
+# - Run `npm run build-storybook` to produce the static build in
+#   storybook-static/ (gitignored).
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 19. COLOR SYSTEM & BRAND TOKENS
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# Colors are defined ONCE as CSS custom properties and consumed through a
+# small set of coordinated surfaces. Adding, renaming, or removing a color
+# requires updating EVERY file below in the SAME change. If you touch one,
+# you touch all of them — otherwise Tailwind utilities, the TS token mirror,
+# Storybook docs, and brand-override tables drift out of sync.
+#
+# AUTHORITATIVE SOURCE FILES (in order of precedence):
+#
+#   1. src/app/globals.css
+#        - Raw hex values + all brand overrides live here. Single source
+#          of truth for what a color actually resolves to.
+#        - `@theme inline { ... }` block       → opt-in, never-rebound
+#          scales (bigo-red-*, midas-gold-*, midas-blue-*, etc.).
+#          Placing a token here is what makes Tailwind v4 generate
+#          `bg-<scale>-<shade>`, `text-*`, `border-*`, `ring-*`,
+#          `fill-*`, `stroke-*` utilities automatically.
+#        - `@theme { ... }` (non-inline) block → brand-overridable scales
+#          (teal-*, navy-*). Tailwind compiles utilities to
+#          `var(--color-*)` references so `[data-brand="..."]` blocks
+#          further down can rebind them at runtime without any JSX
+#          changes.
+#        - `[data-brand="..."]` and `[data-brand="..."].dark` blocks
+#          rebind the overridable scales + surface tokens
+#          (`--background`, `--foreground`, `--clerk-color-primary`) per
+#          brand.
+#        - `.brand-neutral` / `[data-brand-neutral]` block restores
+#          AutoLeap defaults for subtrees that must opt OUT of the brand
+#          cascade. If a new brand overrides `slate-*` / `gray-*` /
+#          `blue-*` / `amber-*`, mirror the restore in this block too.
+#
+#   2. src/shared/lib/design-tokens.ts
+#        - `colors` object — every scale exposed as `var(--color-*)`
+#          string references (NEVER hex literals). Keeps feature code's
+#          inline styles / chart libraries brand-cascade-aware for free.
+#        - `ColorScaleName` union — TS-level source of truth for scale
+#          names.
+#        - `BRAND_OVERRIDES` static hex mirror — only read by Storybook
+#          MDX comparison tables. Must be updated in lockstep with the
+#          `[data-brand="..."]` blocks in globals.css or the doc tables
+#          will show stale hex even though the swatches themselves stay
+#          live-accurate (they read `getComputedStyle` at runtime).
+#
+#   3. src/shared/components/design-tokens/colors.mdx
+#        - Storybook's "Design Tokens / Colors" doc page. NOT auto-
+#          generated. Every new scale needs a matching
+#          `<ColorScale colorName="…" colorScale={colors.…} shades={[…]} />`
+#          entry or it will simply not appear in Storybook.
+#        - `colorName` is kebab-case and MUST match the real Tailwind
+#          utility (e.g. `bigo-red` for `bg-bigo-red-500`). The
+#          `<ColorScale />` primitive builds the copy-to-clipboard class
+#          from this string.
+#        - Supporting primitives:
+#          `src/shared/components/design-tokens/color-scale.tsx` and
+#          `color-swatch.tsx` (live-resolves hex via `getComputedStyle` +
+#          MutationObserver on `<html>`'s `class` / `data-brand`).
+#
+#   4. .storybook/preview.ts
+#        - `globalTypes.brand.toolbar.items` — the "Brand" dropdown in
+#          the Storybook toolbar. Add/remove brand entries here so
+#          reviewers can flip between brands and watch swatches re-resolve
+#          live. The decorator sets `data-brand` on `<html>` which drives
+#          the entire cascade.
+#
+# ADDING A NEW COLOR / SCALE — CHECKLIST:
+#
+#   □ 1. Define the raw scale (50 → 950, 11 stops preferred) in
+#        globals.css inside `@theme inline { ... }` for opt-in scales,
+#        or `@theme { ... }` for brand-overridable scales. Follow the
+#        existing 15%-white / 15%-black ladder convention around the
+#        brand-defining step 500 unless you have a deliberate reason not
+#        to.
+#   □ 2. If the scale drives a new brand, add a
+#        `[data-brand="<brand>"]` block that rebinds `--color-teal-*` +
+#        `--background` / `--foreground` / `--clerk-color-primary`, plus
+#        a matching `[data-brand="<brand>"].dark` override block. If the
+#        brand clashes with Tailwind's built-in blue-leaning neutrals
+#        (`gray-*`, `slate-*`), remap those to a neutral ladder (see the
+#        Big O → zinc pattern) inside the `.dark` block.
+#   □ 3. Mirror the scale in design-tokens.ts: add the entry to `colors`
+#        (as `var(--color-*)` strings, NEVER hex) and extend the
+#        `ColorScaleName` union. Update `BRAND_OVERRIDES.teal` /
+#        `BRAND_OVERRIDES.surface` with a new column if the scale
+#        participates in the brand cascade.
+#   □ 4. Add a `<ColorScale />` block to colors.mdx under the correct
+#        heading (brand-overridable vs. brand-specific vs. surface).
+#        Remember kebab-case for `colorName`.
+#   □ 5. If introducing a new brand, add a toolbar entry in
+#        .storybook/preview.ts so designers can flip to it.
+#   □ 6. If the new brand overrides Tailwind built-ins (gray / slate /
+#        blue / amber / etc.), mirror the restores in the `.brand-neutral`
+#        block so escape-hatched subtrees (login, small info chips, etc.)
+#        keep working.
+#   □ 7. Never introduce a raw hex literal in feature code — use
+#        Tailwind utilities (`bg-<scale>-<shade>`), the `colors.*` token
+#        object for inline styles / chart fills, or `var(--color-*)`
+#        directly in CSS.
+#
+# REMOVING / RENAMING A COLOR — apply the same rule in reverse:
+# delete or rename the token in globals.css AND the matching `colors.*`
+# entry, the `ColorScaleName` union, every mention in colors.mdx, the
+# `BRAND_OVERRIDES` tables, and — if it's a brand — the toolbar entry in
+# preview.ts. Grep for the token name (both the `--color-*` form and the
+# Tailwind class form) across the repo before landing the change to
+# confirm nothing else references it.
+#
+# NEVER:
+# - Hardcode hex values in feature components. Even one-off accents
+#   belong in the token system (or use an existing scale + shade).
+# - Add a scale to `@theme inline` without also adding it to the `colors`
+#   object — feature code that needs it at runtime can't reach it
+#   otherwise, and MDX swatches won't render.
+# - Update `BRAND_OVERRIDES` without also updating the matching
+#   `[data-brand="..."]` block (and vice versa). The static mirror is
+#   the ONLY place doc tables read from, so drift shows up as incorrect
+#   hex in Storybook.
+# - Reference a scale from `colors.mdx` without registering it in the
+#   `colors` object first — the TS `@ts-check` compile will pass but
+#   the `<ColorScale />` swatches will silently render empty tiles.
+# - Use gray-*, zinc-*, stone-*, or neutral-* utilities in feature code
+#   (see section 7). Neutrals come from the slate / navy / brand-specific
+#   scales so the brand cascade can reach them.
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 20. TECH STACK REFERENCE
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# Framework:        Next.js (App Router)
+# Language:         TypeScript (strict mode)
+# Styling:          Tailwind CSS
+# UI Primitives:    Radix UI / shadcn/ui
+# Icons:            Lucide React (strokeWidth 1.5, 16px default)
+# State (server):   TanStack Query v5
+# State (client):   Zustand (sparingly)
+# Forms:            React Hook Form + Zod
+# Toasts:           Sonner (toast.success / toast.error)
+# API Client:       typed fetch wrapper (BFF /api/autoleap)
+# Testing:          Vitest + React Testing Library + MSW
+# Storybook:        @storybook/nextjs-vite (design-system workbench)
+# Linting:          ESLint (strict config) + Prettier
+# Package Manager:  pnpm

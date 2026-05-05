@@ -1,0 +1,64 @@
+---
+description: next-intl internationalization — locales, message files, translation usage in server and client components
+globs: "messages/*.json,app/**/*.tsx,components/**/*.tsx,i18n/**/*.ts"
+---
+
+# Internationalization (next-intl)
+
+The app supports three locales via `next-intl`. Translations are loaded per-request on the server and provided to client components via `NextIntlClientProvider`.
+
+## Locales
+
+| Locale | Language | Currency | Message file |
+|--------|----------|----------|-------------|
+| `en-CA` (default) | English | CAD | `messages/en.json` |
+| `fr-CA` | French | CAD | `messages/fr.json` |
+| `en-US` | English | USD | `messages/en.json` |
+
+Locale config is in `i18n/config.ts`. Locale detection (in `i18n/request.ts`) checks:
+1. `NEXT_LOCALE` cookie
+2. `Accept-Language` header
+3. Falls back to `en-CA`
+
+## Adding New Translations
+
+When adding any user-visible string, **always** add it to both `messages/en.json` and `messages/fr.json`.
+
+Translations are organized by namespace, matching feature areas.
+
+When creating a new feature, add a new namespace. Keep key names camelCase.
+
+## Post-Implementation i18n Verification (MANDATORY)
+
+After every code change that adds or references `t("...")` keys:
+1. Grep the component for all `t("...")` calls and verify each key exists in BOTH `messages/en.json` and `messages/fr.json`.
+2. **Restart the dev server** (`kill port 3001 → rm -rf .next → npm run dev`) because Turbopack caches JSON imports and will NOT pick up new keys via HMR alone. Raw key names in the UI are a shipping blocker.
+
+## Usage in Server Components
+
+```ts
+import { getTranslations, getLocale } from "next-intl/server";
+
+const t = await getTranslations("dashboard");
+const locale = await getLocale();
+
+
+## Usage in Client Components
+
+```ts
+import { useTranslations, useLocale } from "next-intl";
+
+const t = useTranslations("sidebar");
+const locale = useLocale();
+```
+
+## Currency Formatting
+
+Use the `currencyMap` from `i18n/config.ts` to determine the correct currency code for the active locale:
+
+```ts
+import { currencyMap } from "@/i18n/config";
+const currency = currencyMap[locale]; // "CAD" or "USD"
+```
+
+

@@ -1,0 +1,57 @@
+---
+description: Python execution standards — prefer uv for isolated envs and dependencies
+alwaysApply: true
+---
+
+# Python Execution Rules
+
+This machine has Python 3.14 (Homebrew) and `uv` installed. When running or scaffolding Python code, follow these rules.
+
+## Prefer `uv` over bare `pip` / `python`
+
+- **Run scripts:** `uv run script.py` (auto-manages deps, respects `pyproject.toml` / inline deps)
+- **Ephemeral deps:** `uv run --with requests --with pandas python script.py`
+- **Project envs:** `uv venv && uv pip install <pkg>` — never install into system Python
+- **CLI tools:** `uvx <tool>` (e.g. `uvx ruff check`) — like `npx` for Python
+- **Adding deps to a project:** `uv add <pkg>` (updates `pyproject.toml` + lockfile)
+
+## Never
+
+- ❌ `pip install <pkg>` into system Python (pollutes global env)
+- ❌ `sudo pip install ...` (ever)
+- ❌ Create envs with `python -m venv` when `uv venv` is available — it's 10–100× faster and auto-resolves
+- ❌ Commit `.venv/`, `__pycache__/`, `*.pyc`, `.pytest_cache/` — ensure they're in `.gitignore`
+
+## Inline script deps (PEP 723)
+
+For one-off scripts, embed deps in the file so `uv run script.py` just works:
+
+```python
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["httpx", "rich"]
+# ///
+import httpx
+from rich import print
+...
+```
+
+## Quick reference
+
+| Task | Command |
+|---|---|
+| Run a script | `uv run script.py` |
+| Run with ad-hoc deps | `uv run --with <pkg> script.py` |
+| New project | `uv init <name>` |
+| Add dep | `uv add <pkg>` |
+| Add dev dep | `uv add --dev <pkg>` |
+| Install all project deps | `uv sync` |
+| Run a tool without installing | `uvx <tool>` |
+| Create venv | `uv venv` |
+| Activate venv | `source .venv/bin/activate` |
+
+## Rationale
+
+- Speed: `uv` is written in Rust; installs are dramatically faster than `pip`.
+- Isolation: keeps system Python clean — agent-generated scripts never collide.
+- Reproducibility: lockfile-based resolution by default.

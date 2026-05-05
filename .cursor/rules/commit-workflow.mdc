@@ -1,0 +1,16 @@
+---
+description: Structured commit workflow triggered by /commit command
+alwaysApply: true
+---
+
+# /commit Workflow
+
+When the user invokes `/commit`:
+
+1. **Review** — inspect all modified/added/deleted files, understand intent
+2. **Validate** — NEVER commit `.env*`, secrets, `.DS_Store`, build artifacts, debug logs. Check `.gitignore`.
+3. **Update docs** — if changes warrant, update README, architecture docs, or cursor rules
+4. **Stage selectively** — avoid blanket `git add .`; stage only intentional files
+5. **Commit message** — use `<type>: <summary>` format (`feat`, `fix`, `refactor`, `docs`, `chore`), with optional bullet details
+6. **Push** — push to the current branch's remote; set upstream if needed
+7. **Summarize** — report what was committed, files included, branch, and any exclusions
